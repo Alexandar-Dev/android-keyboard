@@ -87,8 +87,7 @@ object AiCompose {
             if (last == '.' || last == '!' || last == '?') return@launch   // recenica je zavrsena
             val key = try { app.getSetting(AiCheckApiKey) } catch (_: Exception) { "" }
             if (key.isBlank()) return@launch
-            val tail = text.takeLast(40).replace("
-", " / ")
+            val tail = text.takeLast(40).replace('\n', '/')
             val t0 = System.currentTimeMillis()
             val cont = try {
                 withContext(Dispatchers.IO) { AiCheckClient.complete(key, MODEL, text) }
