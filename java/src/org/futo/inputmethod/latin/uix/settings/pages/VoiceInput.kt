@@ -160,6 +160,13 @@ val VoiceInputMenu = UserSettingsMenu(
             setting = CAN_EXPAND_SPACE
         ).copy(visibilityCheck = visibilityCheckNotSystemVoiceInput),
 
+        // alex: glas samo na glavnom jeziku
+        userSettingToggleDataStore(
+            title = R.string.alex_voice_main_only,
+            subtitle = R.string.alex_voice_main_only_subtitle,
+            setting = org.futo.inputmethod.latin.uix.VOICE_MAIN_LANGUAGE_ONLY
+        ).copy(visibilityCheck = visibilityCheckNotSystemVoiceInput),
+
         userSettingToggleDataStore(
             title = R.string.voice_input_settings_autostop_vad,
             subtitle = R.string.voice_input_settings_autostop_vad_subtitle,

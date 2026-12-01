@@ -44,6 +44,12 @@ val AUDIO_FOCUS = SettingsKey(
     default = true
 )
 
+// alex: glas slusa samo glavni jezik (prvi), da Whisper ne pogadja engleski i ne halucinira
+val VOICE_MAIN_LANGUAGE_ONLY = SettingsKey(
+    key = booleanPreferencesKey("alex_voice_main_language_only"),
+    default = true
+)
+
 val USE_VAD_AUTOSTOP = SettingsKey(
     key = booleanPreferencesKey("use_vad_autostop"),
     default = true

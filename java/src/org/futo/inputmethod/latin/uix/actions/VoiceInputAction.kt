@@ -133,7 +133,9 @@ private class VoiceInputActionWindow(
 
         val primaryModel = model
         val languageSpecificModels = mutableMapOf<Language, ModelLoader>()
-        val allowedLanguages = locales.mapNotNull { getLanguageFromWhisperString(it.language) }.toSet()
+        // alex: samo glavni jezik (prvi aktivni) kad je ukljuceno
+        val voiceLocales = if(context.getSetting(org.futo.inputmethod.latin.uix.VOICE_MAIN_LANGUAGE_ONLY)) locales.take(1) else locales
+        val allowedLanguages = voiceLocales.mapNotNull { getLanguageFromWhisperString(it.language) }.toSet()
         val glossary = if(usePersonalDict) {
             state.userDictionaryObserver.getWords(locales).filter { it.shortcut.isNullOrEmpty() }.map { it.word }
         } else {
@@ -267,9 +269,11 @@ private class VoiceInputActionWindow(
         wasFinished = true
 
         manager.getLifecycleScope().launch(Dispatchers.Main) {
-            val sanitized = ModelOutputSanitizer.sanitize(result, inputTransaction.textContext)
+            // alex: izbaci poznate Whisper halucinacije (fraze sa kraja YouTube klipova)
+            val cleaned = org.futo.inputmethod.latin.uix.alex.VoiceCleanup.clean(result)
+            val sanitized = ModelOutputSanitizer.sanitize(cleaned, inputTransaction.textContext)
             inputTransaction.commit(sanitized)
-            manager.announce(result)
+            manager.announce(cleaned)
             manager.closeActionWindow()
         }
     }

@@ -99,4 +99,6 @@
     <string name="alex_swipe_section_title">Učenje i ispravke</string>
     <string name="alex_swipe_transformer_title">Transformer swipe</string>
     <string name="alex_swipe_diagnostics_title">Dijagnostika</string>
+    <string name="alex_voice_main_only">Samo glavni jezik</string>
+    <string name="alex_voice_main_only_subtitle">Glas sluša samo prvi jezik (npr. srpski), i kad kucaš na više jezika. Engleske reči u rečenici i dalje izlaze. Sprečava prelazak na engleski i izmišljene fraze tipa \"I hope you liked this video\".</string>
 </resources>

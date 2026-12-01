@@ -131,17 +131,21 @@ private fun ComposeChip(manager: KeyboardManagerForAction, text: String, modifie
     }
 }
 
-/** poseban red (drugi ili treci) - prikazuje se samo kad postoji predlog */
+/** poseban red (drugi ili treci): mesto je uvek rezervisano dok je ukljuceno, da tastatura ne skace */
 @Composable
 fun AiComposeRow(manager: KeyboardManagerForAction) {
-    if (!useDataStoreValue(AiComposeEnabledSetting)) return
-    if (useDataStoreValue(AiComposePlacementSetting) != 0) return
-    val s = AiCompose.suggestion.value ?: return
+    if (!aiComposeRowReserved()) return
+    val s = AiCompose.suggestion.value
     Box(Modifier.fillMaxWidth().height(AI_COMPOSE_ROW_HEIGHT).padding(horizontal = 8.dp, vertical = 3.dp),
         contentAlignment = Alignment.CenterStart) {
-        ComposeChip(manager, s, Modifier.fillMaxWidth().fillMaxHeight(), 15)
+        if (s != null) ComposeChip(manager, s, Modifier.fillMaxWidth().fillMaxHeight(), 15)
     }
 }
+
+/** red za dopunu je ukljucen (prekidac + "poseban red") */
+@Composable
+fun aiComposeRowReserved(): Boolean =
+    useDataStoreValue(AiComposeEnabledSetting) && useDataStoreValue(AiComposePlacementSetting) == 0
 
 /** u traci predloga, posle predloga (opcija "U traci predloga") */
 @Composable

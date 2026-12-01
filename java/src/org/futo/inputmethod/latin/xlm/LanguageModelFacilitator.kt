@@ -628,7 +628,9 @@ public class LanguageModelFacilitator(
         if(pl.length < 4) return
         val forms = prev.filter { (word, d) ->
             val o = word.lowercase()
-            o != pl && o.length >= 4 && o.take(4) == pl.take(4) && d >= FORM_FIX_MIN_FIT
+            o != pl && o.length >= 4 && o.take(4) == pl.take(4) && d >= FORM_FIX_MIN_FIT &&
+                // isti koren: razlikuju se samo zadnja ~2 slova (rezervni/rezervnu da, prelistao/preleteo ne)
+                o.commonPrefixWith(pl).length >= minOf(o.length, pl.length) - 2
         }.map { it.first }.distinct()
         if(forms.isEmpty()) return
         val before = text.substring(0, m.range.first).trimEnd()

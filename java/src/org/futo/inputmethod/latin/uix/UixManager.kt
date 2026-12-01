@@ -1317,6 +1317,7 @@ class UixManager(private val latinIME: LatinIME) {
                     val kbHeight = remember { mutableIntStateOf(latinIME.size.value!!.height) }
                     val keyboardViewOffset = remember(needToUseExpandableSuggestionUi) { mutableIntStateOf(0) }
                     val alexNextRowOn = org.futo.inputmethod.latin.uix.settings.useDataStoreValue(org.futo.inputmethod.latin.uix.alex.ShowNextWordRowSetting) // alex
+                    val alexComposeRowOn = org.futo.inputmethod.latin.uix.alex.aiComposeRowReserved() // alex
                     Box(Modifier.let {
                         if(needToUseExpandableSuggestionUi) {
                             it.height(
@@ -1324,6 +1325,8 @@ class UixManager(private val latinIME: LatinIME) {
                                         + latinIME.sizingCalculator.calculateSuggestionBarHeightDp().dp
                                         + gap
                                         + (if(alexNextRowOn) org.futo.inputmethod.latin.uix.alex.NEXT_WORD_ROW_HEIGHT else 0.dp)
+                                        // alex: mesto za red dopune recenice (da ne ide preko tastature)
+                                        + (if(alexComposeRowOn) org.futo.inputmethod.latin.uix.alex.AI_COMPOSE_ROW_HEIGHT else 0.dp)
                             )
                         } else {
                             it
