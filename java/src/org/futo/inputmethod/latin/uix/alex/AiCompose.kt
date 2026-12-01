@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,7 +60,8 @@ private const val MODEL = "claude-haiku-5-5"
 val AI_COMPOSE_ROW_HEIGHT = 40.dp
 
 object AiCompose {
-    val suggestion = mutableStateOf<String?>(null)
+    /** do 3 opcije nastavka (null = nema predloga) */
+    val suggestion = mutableStateOf<List<String>?>(null)
 
     /** postavlja GeneralIME: trenutni tekst pre kursora (na glavnoj niti) */
     @Volatile var currentText: (() -> String?)? = null
@@ -96,7 +101,9 @@ object AiCompose {
                 return@launch
             }
             val ms = System.currentTimeMillis() - t0
-            val c = cont?.trim()?.trim('"', '„', '“')?.takeIf { it.isNotBlank() }
+            val opts = cont.orEmpty().map { it.trim().trim('"', '„', '“') }.filter { it.isNotBlank() }
+                .distinctBy { it.lowercase() }.take(3)
+            val c = opts.joinToString(" | ").ifBlank { null }
             if (c == null) {
                 SwipeLog.event(app, true, "dopuna: prazno ($ms ms) | tekst [...$tail]")
                 return@launch
@@ -106,24 +113,25 @@ object AiCompose {
                 SwipeLog.event(app, true, "dopuna: zakasnelo \"$c\" ($ms ms, tekst se promenio)")
                 return@launch
             }
-            suggestion.value = c
+            suggestion.value = opts
             SwipeLog.event(app, true, "dopuna: ponudjeno \"$c\" ($ms ms) | tekst [...$tail]")
         }
     }
 
-    fun accept(manager: KeyboardManagerForAction) {
-        val s = suggestion.value ?: return
+    fun accept(manager: KeyboardManagerForAction, s: String) {
+        val all = suggestion.value ?: return
+        val idx = all.indexOf(s) + 1
         clear()
         val ime = manager.getLatinIMEForDebug()
         val prev = ime.currentInputConnection?.getTextBeforeCursor(1, 0)?.toString() ?: ""
         val needSpace = prev.isNotEmpty() && !prev[0].isWhitespace() && s.first().isLetterOrDigit()
         manager.typeText(if (needSpace) " $s" else s)
-        SwipeLog.event(ime, true, "dopuna: prihvaceno \"$s\"")
+        SwipeLog.event(ime, true, "dopuna: prihvaceno \"$s\" (opcija $idx od ${all.size})")
     }
 }
 
 @Composable
-private fun ComposeChip(manager: KeyboardManagerForAction, text: String, modifier: Modifier, fontSize: Int) {
+private fun ComposeChip(manager: KeyboardManagerForAction, text: String, modifier: Modifier, fontSize: Int, showTag: Boolean = true) {
     val view = LocalView.current
     val acc = MaterialTheme.colorScheme.primary
     Row(
@@ -132,13 +140,13 @@ private fun ComposeChip(manager: KeyboardManagerForAction, text: String, modifie
             .background(acc.copy(alpha = 0.12f))
             .clickable {
                 manager.performHapticAndAudioFeedback(Constants.CODE_TAB, view)
-                AiCompose.accept(manager)
+                AiCompose.accept(manager, text)
             }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("AI →", color = acc, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (showTag) Text("AI →", color = acc, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Text(text, color = MaterialTheme.colorScheme.onSurface, fontSize = fontSize.sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -148,10 +156,20 @@ private fun ComposeChip(manager: KeyboardManagerForAction, text: String, modifie
 @Composable
 fun AiComposeRow(manager: KeyboardManagerForAction) {
     if (!aiComposeRowReserved()) return
-    val s = AiCompose.suggestion.value
+    val opts = AiCompose.suggestion.value
     Box(Modifier.fillMaxWidth().height(AI_COMPOSE_ROW_HEIGHT).padding(horizontal = 8.dp, vertical = 3.dp),
         contentAlignment = Alignment.CenterStart) {
-        if (s != null) ComposeChip(manager, s, Modifier.fillMaxWidth().fillMaxHeight(), 15)
+        if (opts != null && opts.size == 1) {
+            ComposeChip(manager, opts[0], Modifier.fillMaxWidth().fillMaxHeight(), 15)
+        } else if (opts != null) {
+            // vise opcija: jedna pored druge, red se pomera prstom ako ne staju
+            LazyRow(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                itemsIndexed(opts) { i, o ->
+                    ComposeChip(manager, o, Modifier.fillMaxHeight().widthIn(max = 260.dp), 15, showTag = i == 0)
+                }
+            }
+        }
     }
 }
 
@@ -166,7 +184,7 @@ fun RowScope.AiComposeStripChip(manager: KeyboardManagerForAction?) {
     if (manager == null) return
     if (!useDataStoreValue(AiComposeEnabledSetting)) return
     if (useDataStoreValue(AiComposePlacementSetting) != 1) return
-    val s = AiCompose.suggestion.value ?: return
+    val s = AiCompose.suggestion.value?.firstOrNull() ?: return
     Box(Modifier.width(130.dp).fillMaxHeight().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
         ComposeChip(manager, s, Modifier.fillMaxHeight(), 14)
     }
