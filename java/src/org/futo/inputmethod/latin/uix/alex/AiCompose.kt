@@ -87,14 +87,28 @@ object AiCompose {
             if (last == '.' || last == '!' || last == '?') return@launch   // recenica je zavrsena
             val key = try { app.getSetting(AiCheckApiKey) } catch (_: Exception) { "" }
             if (key.isBlank()) return@launch
+            val tail = text.takeLast(40).replace("
+", " / ")
+            val t0 = System.currentTimeMillis()
             val cont = try {
                 withContext(Dispatchers.IO) { AiCheckClient.complete(key, MODEL, text) }
-            } catch (_: Exception) { null }
-            val c = cont?.trim()?.trim('"', '„', '“')?.takeIf { it.isNotBlank() } ?: return@launch
+            } catch (e: Exception) {
+                SwipeLog.event(app, true, "dopuna: greska ${e.javaClass.simpleName}: ${e.message?.take(120)} | tekst [...$tail]")
+                return@launch
+            }
+            val ms = System.currentTimeMillis() - t0
+            val c = cont?.trim()?.trim('"', '„', '“')?.takeIf { it.isNotBlank() }
+            if (c == null) {
+                SwipeLog.event(app, true, "dopuna: prazno ($ms ms) | tekst [...$tail]")
+                return@launch
+            }
             // tekst se u medjuvremenu promenio -> predlog vise ne vazi
-            if (currentText?.invoke()?.takeLast(MAX_TEXT) != text) return@launch
+            if (currentText?.invoke()?.takeLast(MAX_TEXT) != text) {
+                SwipeLog.event(app, true, "dopuna: zakasnelo \"$c\" ($ms ms, tekst se promenio)")
+                return@launch
+            }
             suggestion.value = c
-            SwipeLog.event(app, true, "dopuna: ponudjeno \"$c\"")
+            SwipeLog.event(app, true, "dopuna: ponudjeno \"$c\" ($ms ms) | tekst [...$tail]")
         }
     }
 
