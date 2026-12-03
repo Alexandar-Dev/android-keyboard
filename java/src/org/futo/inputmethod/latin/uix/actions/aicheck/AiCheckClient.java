@@ -349,8 +349,10 @@ public final class AiCheckClient {
         "You are the sentence completion of a phone keyboard. The user is writing the text inside <text> tags "
         + "(chat messages, usually Serbian in Latin script, ekavian, sometimes English). "
         + "Write up to 3 different likely continuations of the LAST sentence: what the user will most likely type next, "
-        + "in the same language, style and register, each at most 8 words, ending at a natural point. "
-        + "Most likely first; the options should differ in meaning, not only in one word. "
+        + "in the same language, style and register, each only 2 to 4 words (the next few words, "
+        + "not the whole rest of the sentence). Write the way this user writes in the text above: "
+        + "casual chat, their word choice, short. "
+        + "Most likely first; the options should differ, not only in one letter. "
         + "Put only the words that come next in \"continuations\" (no repeating the text, no quotes, no comments, "
         + "no analysis, never English unless the text is English). "
         + "If you are not confident, or the last word looks unfinished or misspelled, return an empty list. "
@@ -388,7 +390,7 @@ public final class AiCheckClient {
         try {
             MessageCreateParams params = MessageCreateParams.builder()
                 .model(m)
-                .maxTokens(200L)
+                .maxTokens(100L)
                 .system(COMPOSE_SYSTEM)
                 .outputConfig(OutputConfig.builder()
                     .effort(OutputConfig.Effort.LOW)
@@ -417,7 +419,7 @@ public final class AiCheckClient {
                         int nl = r.indexOf('\n');
                         if (nl >= 0) r = r.substring(0, nl).trim();
                         // zastita: predugacko ili lici na komentar -> preskoci
-                        if (r.isEmpty() || r.split("\\s+").length > 10 || r.contains("\"") || r.contains("continuation")) continue;
+                        if (r.isEmpty() || r.split("\\s+").length > 5 || r.contains("\"") || r.contains("continuation")) continue;
                         res.add(r);
                         if (res.size() == 3) break;
                     }

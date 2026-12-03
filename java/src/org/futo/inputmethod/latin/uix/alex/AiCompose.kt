@@ -53,7 +53,7 @@ val AiComposeEnabledSetting = SettingsKey(booleanPreferencesKey("alex_ai_compose
 // 0 = poseban red, 1 = u traci predloga
 val AiComposePlacementSetting = SettingsKey(intPreferencesKey("alex_ai_compose_placement"), 0)
 
-private const val PAUSE_MS = 2000L
+private const val PAUSE_MS = 800L
 private const val MIN_WORDS = 3
 private const val MAX_TEXT = 1500
 private const val MODEL = "claude-haiku-5-5"
