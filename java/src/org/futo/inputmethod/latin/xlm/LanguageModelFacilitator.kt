@@ -160,7 +160,11 @@ private const val SWIPE_PREDICTED_FIT = 0.8f  // ocena swipe-a za takvu rec (naj
 private const val SWIPE_FIT_START = 1.1f      // udaljenost u sirinama tastera: pocetak putanje do prvog slova
 private const val SWIPE_FIT_END = 0.8f        // kraj putanje do poslednjeg slova (strozije: je/jer)
 private const val SWIPE_FIT_MID = 0.7f        // putanja mora proci blizu svakog slova izmedju
-private const val FORM_FIX_MIN_FIT = 0.5f      // ispravka oblika: drugi oblik mora imati ocenu putanje bar 0.5
+// alex: kvacice - swipe preko "s" za "šta" (s->š, c->č/ć, z->ž, d->đ); varijanta dobija ocenu putanje
+// izvorne reci + dodatak, pa transformer bira (A sta -> A šta, vi ste ostaje ste)
+private const val SWIPE_DIACRITIC_BONUS = 0.3f
+private val DIACRITIC_MAP = mapOf('s' to "š", 'c' to "čć", 'z' to "ž", 'd' to "đ")
+private const val FORM_FIX_MIN_FIT = 0.5f     // ispravka oblika: drugi oblik mora imati ocenu putanje bar 0.5
 private const val FORM_FIX_MIN_GAIN = 2.0f     // ... i biti bolji za bar 2 nata (oko 7x verovatniji)
 private const val SWIPE_TOPIC_LOOSE = 1.6f     // AI tema: tolerancije putanje (pocetak/kraj/sredina) x1.6
 private const val SWIPE_TOPIC_FIT = 0.5f       // ocena putanje za rec teme ubacenu uz blazu proveru
@@ -540,7 +544,38 @@ public class LanguageModelFacilitator(
             emptyList()
         }
         val first = top0.first()
-        val top = top0 + extra.map {
+        val sMax0 = top0.maxOf { it.mScore }
+        // alex: kvacice - varijante dekoderovih reci sa š/č/ć/ž/đ koje postoje u recniku
+        val diaFit = HashMap<String, Float>()
+        try {
+            val have = (top0.map { it.mWord.lowercase() } + extra.map { it.lowercase() }).toHashSet()
+            for (w in list.take(16)) {
+                val src = w.mWord
+                if (src.length < 2 || src.length > 12) continue
+                val fit = ((1f - (sMax0 - w.mScore) / SWIPE_SCORE_SPAN).coerceIn(0f, 1f) + SWIPE_DIACRITIC_BONUS).coerceAtMost(1f)
+                for ((i, ch) in src.withIndex()) {
+                    val alts = DIACRITIC_MAP[ch.lowercaseChar()] ?: continue
+                    for (a in alts) {
+                        val rep = if (ch.isUpperCase()) a.uppercaseChar() else a
+                        val v = src.substring(0, i) + rep + src.substring(i + 1)
+                        val key = v.lowercase()
+                        if (key in have) continue
+                        if (!dictionaryFacilitator.isValidSuggestionWord(v)
+                            && !dictionaryFacilitator.isValidSuggestionWord(key)) continue
+                        have.add(key)
+                        diaFit[v] = fit
+                    }
+                }
+                if (diaFit.size >= 3) break
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+        }
+        if (diaFit.isNotEmpty()) dbg("kvacice: " + diaFit.entries.joinToString(" ") { "${it.key}=%.2f".format(it.value) })
+        val top = top0 + diaFit.keys.map {
+            SuggestedWordInfo(it, "", first.mScore, SuggestedWordInfo.KIND_CORRECTION, first.mSourceDict,
+                SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)
+        } + extra.map {
             SuggestedWordInfo(it, "", first.mScore, SuggestedWordInfo.KIND_CORRECTION, first.mSourceDict,
                 SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE).apply {
                 // ravna linija u traci: rec je ubacio transformer, ne swipe dekoder
@@ -567,7 +602,8 @@ public class LanguageModelFacilitator(
 
         val reranked = top.mapIndexed { i, w ->
             // alex: po stvarnoj razlici od najboljeg (ranije min-max, pa je poslednji uvek dobijao 0)
-            val d = if(i >= top0.size) (if(w.mWord in topicInserted) SWIPE_TOPIC_FIT else SWIPE_PREDICTED_FIT)
+            val d = if(w.mWord in diaFit) diaFit.getValue(w.mWord)
+                    else if(i >= top0.size) (if(w.mWord in topicInserted) SWIPE_TOPIC_FIT else SWIPE_PREDICTED_FIT)
                     else (1f - (sMax - w.mScore) / SWIPE_SCORE_SPAN).coerceIn(0f, 1f)
             val l = ((lp[i] - lpMax) / SWIPE_LM_SPAN_NATS).coerceAtLeast(-1.0f)
             // alex: AI tema - rec iz teme dobija dodatak
