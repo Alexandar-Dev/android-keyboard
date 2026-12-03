@@ -53,7 +53,7 @@ val AiComposeEnabledSetting = SettingsKey(booleanPreferencesKey("alex_ai_compose
 // 0 = poseban red, 1 = u traci predloga
 val AiComposePlacementSetting = SettingsKey(intPreferencesKey("alex_ai_compose_placement"), 0)
 
-private const val PAUSE_MS = 1000L
+private const val PAUSE_MS = 2000L
 private const val MIN_WORDS = 3
 private const val MAX_TEXT = 1500
 private const val MODEL = "claude-haiku-5-5"
@@ -97,6 +97,8 @@ object AiCompose {
             val cont = try {
                 withContext(Dispatchers.IO) { AiCheckClient.complete(key, MODEL, text) }
             } catch (e: Exception) {
+                // nastavio da kuca dok je AI radio -> nije greska, samo prekid
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 SwipeLog.event(app, true, "dopuna: greska ${e.javaClass.simpleName}: ${e.message?.take(120)} | tekst [...$tail]")
                 return@launch
             }
