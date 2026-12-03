@@ -654,7 +654,6 @@ public class LanguageModelFacilitator(
     private fun scheduleFormFix(lm: LanguageModel, fullText: String, w: String,
                                 prev: List<Pair<String, Float>>?) {
         org.futo.inputmethod.latin.uix.alex.FormFix.offer(null)
-        if(!context.getSetting(org.futo.inputmethod.latin.uix.alex.FormFixSetting)) return
         if(prev.isNullOrEmpty()) return
         val text = fullText.trimEnd()
         val m = Regex("([\\p{L}]+)$").find(text) ?: return
@@ -662,27 +661,36 @@ public class LanguageModelFacilitator(
         val pl = p.lowercase()
         if(prev.none { it.first.lowercase() == pl }) return   // prethodna rec nije iz ovog swipe-a
         if(pl.length < 4) return
-        val forms = prev.filter { (word, d) ->
+        // alex: drugi oblici iste reci medju kandidatima prethodnog swipe-a (bez praga putanje, za log)
+        val sameRoot = prev.filter { (word, _) ->
             val o = word.lowercase()
-            o != pl && o.length >= 4 && o.take(4) == pl.take(4) && d >= FORM_FIX_MIN_FIT &&
+            o != pl && o.length >= 4 && o.take(4) == pl.take(4) &&
                 // isti koren: razlikuju se samo zadnja ~2 slova (rezervni/rezervnu da, prelistao/preleteo ne)
                 o.commonPrefixWith(pl).length >= minOf(o.length, pl.length) - 2
-        }.map { it.first }.distinct()
-        if(forms.isEmpty()) return
+        }.distinctBy { it.first }
+        if(sameRoot.isEmpty()) return
+        val ia = settings.current?.mInputAttributes
+        val logOk = ia != null && !ia.mIsPasswordField && !ia.mNoLearning
+        fun flog(msg: String) = org.futo.inputmethod.latin.uix.alex.SwipeLog.event(context, logOk, "oblik: $p (posle: $w) $msg")
+        val formsTxt = sameRoot.joinToString(" ") { "${it.first}=%.2f".format(it.second) }
+        if(!context.getSetting(org.futo.inputmethod.latin.uix.alex.FormFixSetting)) { flog("[$formsTxt] -> iskljuceno"); return }
+        val forms = sameRoot.filter { it.second >= FORM_FIX_MIN_FIT }.map { it.first }
+        if(forms.isEmpty()) { flog("[$formsTxt] -> nije: putanja < %.2f".format(FORM_FIX_MIN_FIT)); return }
         val before = text.substring(0, m.range.first).trimEnd()
         val pw = personalWords()
         lifecycleScope.launch {
             try {
                 val cands = listOf(p) + forms
-                val a = lm.scoreWordsRaw(before, cands, pw) ?: return@launch
+                val a = lm.scoreWordsRaw(before, cands, pw) ?: run { flog("-> nije: transformer bez odgovora"); return@launch }
                 val s = FloatArray(cands.size)
                 for(i in cands.indices) {
-                    val b = lm.scoreWordsRaw("$before ${cands[i]}".trim(), listOf(w), pw) ?: return@launch
+                    val b = lm.scoreWordsRaw("$before ${cands[i]}".trim(), listOf(w), pw) ?: run { flog("-> nije: transformer bez odgovora"); return@launch }
                     s[i] = a[i] + b[0]
                 }
                 var best = 0
                 for(i in cands.indices) if(s[i] > s[best]) best = i
                 val gain = s[best] - s[0]
+                val scoresTxt = cands.indices.joinToString(" ") { "${cands[it]}=%.1f".format(s[it]) }
                 if(best != 0 && gain >= FORM_FIX_MIN_GAIN) {
                     val fix = org.futo.inputmethod.latin.uix.alex.FormFix.Fix(
                         p, org.futo.inputmethod.latin.uix.alex.FormFix.matchCase(p, cands[best]), w, gain)
@@ -691,6 +699,11 @@ public class LanguageModelFacilitator(
                         try { inputLogic.alexApplyFormFixNow(fix) } catch(e: Exception) { false }
                     }
                     org.futo.inputmethod.latin.uix.alex.FormFix.offer(if(applied) null else fix)
+                    flog("[$scoresTxt] -> ${cands[best]} (dobit %.1f, ${if(applied) "odmah" else "pri upisu"})".format(gain))
+                } else if(best == 0) {
+                    flog("[$scoresTxt] -> ostaje (najbolji je vec)")
+                } else {
+                    flog("[$scoresTxt] -> nije: ${cands[best]} bolji za %.1f < %.1f".format(gain, FORM_FIX_MIN_GAIN))
                 }
             } catch(e: Exception) {
                 if(e is CancellationException) throw e
