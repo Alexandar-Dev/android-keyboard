@@ -218,6 +218,8 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         org.futo.inputmethod.latin.uix.alex.AiCompose.currentText = { // alex: dopuna recenice
             try { inputLogic.mConnection.getTextBeforeCursor(1500, 0)?.toString() } catch(e: Exception) { null }
         }
+        // alex: posle prihvacene dopune backspace brise slovo po slovo, ne ceo umetnuti tekst
+        org.futo.inputmethod.latin.uix.alex.AiCompose.forgetEnteredText = { inputLogic.forgetEnteredText() }
 
         // alex: red za sledecu rec trazi predloge preko transformera
         NextWordRowState.requester = { before ->

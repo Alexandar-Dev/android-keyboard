@@ -65,6 +65,8 @@ object AiCompose {
 
     /** postavlja GeneralIME: trenutni tekst pre kursora (na glavnoj niti) */
     @Volatile var currentText: (() -> String?)? = null
+    /** postavlja GeneralIME: posle ubacivanja backspace brise slovo po slovo */
+    @Volatile var forgetEnteredText: (() -> Unit)? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
@@ -128,6 +130,7 @@ object AiCompose {
         val prev = ime.currentInputConnection?.getTextBeforeCursor(1, 0)?.toString() ?: ""
         val needSpace = prev.isNotEmpty() && !prev[0].isWhitespace() && s.first().isLetterOrDigit()
         manager.typeText(if (needSpace) " $s" else s)
+        try { forgetEnteredText?.invoke() } catch (_: Exception) {}
         SwipeLog.event(ime, true, "dopuna: prihvaceno \"$s\" (opcija $idx od ${all.size})")
     }
 }

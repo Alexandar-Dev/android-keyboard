@@ -364,6 +364,11 @@ public final class InputLogic {
      * @param event the input event containing the data.
      * @return the complete transaction object
      */
+    // alex: tekst ubacen preko onTextInput (npr. AI dopuna) backspace inace brise ceo odjednom
+    public void forgetEnteredText() {
+        mEnteredText = null;
+    }
+
     public InputTransaction onTextInput(final SettingsValues settingsValues, final Event event, final int keyboardShiftMode) {
         final String rawText = event.getTextToCommit().toString();
         final InputTransaction inputTransaction = new InputTransaction(settingsValues, event,
