@@ -652,7 +652,16 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
                     break;
                 }
             }
-            if(anyContain) {
+            // alex: rec koja postoji u svim jezicima (I, a, no, for, s...) ne govori koji je jezik,
+            // pa ne menja poverenje (ranije je vracala na srpski usred engleske recenice)
+            boolean allContain = true;
+            for (DictionaryGroup dictionaryGroup : mDictionaryGroups) {
+                if (dictionaryGroup.mLocale != null && !dictionariesValidForWord.contains(dictionaryGroup)) {
+                    allContain = false;
+                    break;
+                }
+            }
+            if(anyContain && !allContain) {
                 for (DictionaryGroup dictionaryGroup : mDictionaryGroups) {
                     if (dictionariesValidForWord.contains(dictionaryGroup)) {
                         // alex: najvise 3, da se posle duzeg kucanja na jednom jeziku
