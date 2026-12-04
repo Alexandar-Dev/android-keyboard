@@ -45,6 +45,10 @@ object VoiceCleanup {
             val r = Regex("(?i)" + Regex.escape(p) + "[^.!?\\n]*[.!?]?")
             t = r.replace(t, "")
         }
+        // srpski Whisper (yodas) stavlja diktat u navodnike i note: „Tekst“, „tekst“ / ♪ tekst ♪ -> bez njih
+        t = t.replace("♪", "")
+        t = t.replace(Regex("[“”\"]\\s*,\\s*[„“\"]"), ", ")
+        t = t.replace(Regex("[„“”\"«»]"), "")
         t = t.replace(Regex("\\s{2,}"), " ").replace(Regex("^[\\s,.;:]+"), "").trim()
         return t
     }
