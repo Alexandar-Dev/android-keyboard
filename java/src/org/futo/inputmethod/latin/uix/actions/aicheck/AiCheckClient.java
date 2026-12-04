@@ -500,7 +500,7 @@ public final class AiCheckClient {
         String m = (model == null || model.trim().isEmpty()) ? "claude-haiku-5-5" : model.trim();
         AnthropicClient client = AnthropicOkHttpClient.builder()
             .apiKey(apiKey.trim())
-            .timeout(Duration.ofSeconds(8))
+            .timeout(Duration.ofSeconds(16))
             .maxRetries(0)
             .build();
         try {

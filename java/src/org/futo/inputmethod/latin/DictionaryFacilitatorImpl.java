@@ -623,6 +623,16 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
     //    ngramContext.getPrevWordCount()
     //}
 
+    // alex: u ovoj recenici je vec bila rec samo iz glavnog jezika (srpska). Ako nije, prva rec samo iz
+    // drugog jezika odmah prebacuje na taj jezik (engleska recenica); ako jeste, engleska rec je verovatno
+    // ubacena u srpsku recenicu i jezik se menja postepeno kao ranije.
+    private boolean mMainSeenInSentence = false;
+
+    @Override
+    public void onSentenceStart() {
+        mMainSeenInSentence = false;
+    }
+
     @Override
     public void onWordCommitted(final String suggestion) {
         final String[] words = suggestion.split(Constants.WORD_SEPARATOR);
@@ -670,6 +680,23 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
                 }
             }
             if(anyContain && !allContain) {
+                final DictionaryGroup mainGroup = mDictionaryGroups.isEmpty() ? null : mDictionaryGroups.get(0);
+                final boolean mainHas = mainGroup != null && dictionariesValidForWord.contains(mainGroup);
+                if (mainHas) {
+                    mMainSeenInSentence = true;
+                } else if (mainGroup != null && !mMainSeenInSentence) {
+                    // recenica bez srpske reci + prva strana rec -> odmah taj jezik
+                    for (DictionaryGroup dictionaryGroup : mDictionaryGroups) {
+                        if (dictionariesValidForWord.contains(dictionaryGroup)) {
+                            dictionaryGroup.mConfidence = 3;
+                            dictionaryGroup.mMissesInRow = 0;
+                        } else {
+                            dictionaryGroup.mConfidence = 0;
+                            dictionaryGroup.mMissesInRow = 2;
+                        }
+                    }
+                    continue;
+                }
                 for (DictionaryGroup dictionaryGroup : mDictionaryGroups) {
                     if (dictionariesValidForWord.contains(dictionaryGroup)) {
                         // alex: najvise 3, da se posle duzeg kucanja na jednom jeziku

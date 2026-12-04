@@ -2951,6 +2951,7 @@ public final class InputLogic {
             startTimeMillis = System.currentTimeMillis();
         }
         // Add the word to the user history dictionary
+        if (ngramContext.isBeginningOfSentenceContext()) mDictionaryFacilitator.onSentenceStart(); // alex
         mDictionaryFacilitator.onWordCommitted(chosenWord);
         performAdditionToUserHistoryDictionary(settingsValues, chosenWord, ngramContext, importance);
         if (DebugFlags.DEBUG_ENABLED) {

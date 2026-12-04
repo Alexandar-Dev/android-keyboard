@@ -156,6 +156,9 @@ public interface DictionaryFacilitator {
 
     void onWordCommitted(String word);
 
+    // alex: rec koja se upisuje pocinje recenicu (za brzu promenu jezika)
+    default void onSentenceStart() { }
+
     Locale getMostConfidentLocale();
 
     void addToUserHistory(final String suggestion, final boolean wasAutoCapitalized,

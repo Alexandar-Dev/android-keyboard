@@ -141,7 +141,8 @@ object VoiceAiFix {
         try { showPending(text) } catch (_: Exception) {}
         val t0 = System.currentTimeMillis()
         val res = try {
-            withTimeoutOrNull(TIMEOUT_MS) {
+            // duzi diktat = vise vremena: 6 s + 1 s na 100 znakova, najvise 15 s
+            withTimeoutOrNull((TIMEOUT_MS + text.length * 10L).coerceAtMost(15000L)) {
                 withContext(Dispatchers.IO) {
                     AiCheckClient.fixDictation(key, MODEL, before?.takeLast(300), text, unknown.joinToString(", "))
                 }
