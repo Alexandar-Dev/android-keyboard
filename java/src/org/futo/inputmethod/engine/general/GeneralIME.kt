@@ -284,6 +284,13 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         )
 
         cancelSync()
+
+        // alex: diktat zavrsen dok je tastatura bila sklonjena -> upisi ga sad
+        org.futo.inputmethod.latin.uix.alex.PendingDictation.take(helper.getCurrentEditorInfo())?.let { t ->
+            helper.lifecycleScope.launch {
+                helper.getCurrentInputConnection()?.commitText(t, 1)
+            }
+        }
     }
 
     var dictSyncJob: Job? = null

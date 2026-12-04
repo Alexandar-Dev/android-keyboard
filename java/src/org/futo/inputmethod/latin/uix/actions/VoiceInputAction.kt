@@ -231,7 +231,20 @@ private class VoiceInputActionWindow(
         }
     }
 
+    // alex: tastatura sklonjena usred diktata (npr. skrol u chat aplikaciji): ne baca se snimak,
+    // nego se zavrsi, obradi i sacuva (PendingDictation: clipboard + upis kad se tastatura vrati)
+    private var recording = false
+    private var closedEarly = false
+    private val packageAtStart = try { manager.getLatinIMEForDebug().currentInputEditorInfo?.packageName } catch (_: Exception) { null }
+
     override fun close(): CloseResult {
+        if (!wasFinished && recording && recognizerView.value != null) {
+            closedEarly = true
+            inputTransaction.updatePartial("")
+            inputTransaction.commit("")
+            recognizerView.value?.finish()
+            return CloseResult.Default
+        }
         inputTransaction.cancel()
         runBlocking { initJob.cancelAndJoin() }
         recognizerView.value?.cancel()
@@ -242,6 +255,7 @@ private class VoiceInputActionWindow(
     private var wasFinished = false
     private var cancelPlayed = false
     override fun cancelled() {
+        if (closedEarly) return
         if (!wasFinished) {
             if (shouldPlaySounds && !cancelPlayed) {
                 state.soundPlayer?.playCancelSound()
@@ -252,6 +266,7 @@ private class VoiceInputActionWindow(
     }
 
     override fun recordingStarted(device: MicrophoneDeviceState) {
+        recording = true
         if (shouldPlaySounds) {
             state.soundPlayer?.playStartSound()
         }
@@ -267,6 +282,17 @@ private class VoiceInputActionWindow(
 
     override fun finished(result: String) {
         wasFinished = true
+
+        if (closedEarly) {
+            manager.getLifecycleScope().launch(Dispatchers.Main) {
+                // oslobodi mikrofon i audio fokus (cancelled() se ignorise jer je closedEarly)
+                try { recognizerView.value?.cancel() } catch (_: Exception) {}
+                val c0 = org.futo.inputmethod.latin.uix.alex.VoiceCleanup.clean(result)
+                val c = org.futo.inputmethod.latin.uix.alex.VoiceAiFix.fix(context, c0, null) { }
+                org.futo.inputmethod.latin.uix.alex.PendingDictation.save(context, c.trim(), packageAtStart)
+            }
+            return
+        }
 
         manager.getLifecycleScope().launch(Dispatchers.Main) {
             // alex: izbaci poznate Whisper halucinacije (fraze sa kraja YouTube klipova)

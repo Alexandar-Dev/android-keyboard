@@ -16,12 +16,15 @@ object VoiceAiFix {
     private const val TIMEOUT_MS = 6000L
 
     suspend fun fix(ctx: Context, text: String, before: String?, showPending: (String) -> Unit): String {
-        if (text.isBlank() || text.trim().split(Regex("\\s+")).size < 2) return text
-        val on = try { ctx.getSetting(VOICE_AI_FIX) } catch (_: Exception) { false }
-        if (!on) return text
-        val key = try { ctx.getSetting(AiCheckApiKey) } catch (_: Exception) { "" }
-        if (key.isBlank()) return text
         val app = ctx.applicationContext
+        if (text.isBlank()) return text
+        if (text.trim().split(Regex("\\s+")).size < 2) {
+            SwipeLog.event(app, true, "glas: (jedna rec, bez AI) \"$text\""); return text
+        }
+        val on = try { ctx.getSetting(VOICE_AI_FIX) } catch (_: Exception) { false }
+        if (!on) { SwipeLog.event(app, true, "glas: (AI iskljucen) \"$text\""); return text }
+        val key = try { ctx.getSetting(AiCheckApiKey) } catch (_: Exception) { "" }
+        if (key.isBlank()) { SwipeLog.event(app, true, "glas: (nema AI kljuca) \"$text\""); return text }
         try { showPending(text) } catch (_: Exception) {}
         val t0 = System.currentTimeMillis()
         val res = try {
