@@ -220,6 +220,8 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         }
         // alex: posle prihvacene dopune backspace brise slovo po slovo, ne ceo umetnuti tekst
         org.futo.inputmethod.latin.uix.alex.AiCompose.forgetEnteredText = { inputLogic.forgetEnteredText() }
+        // alex: glas - reci van recnika idu AI ispravci kao sumnjive
+        org.futo.inputmethod.latin.uix.alex.VoiceAiFix.isKnownWord = { w -> dictionaryFacilitator.isValidSuggestionWord(w) }
 
         // alex: red za sledecu rec trazi predloge preko transformera
         NextWordRowState.requester = { before ->

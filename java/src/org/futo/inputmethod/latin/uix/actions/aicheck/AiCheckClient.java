@@ -467,6 +467,9 @@ public final class AiCheckClient {
         + "Do not replace a word you do not know (a foreign food, a name, slang) with a common word that changes "
         + "the meaning (\"ube\" stays \"ube\", not \"ubi\"; \"airfryer\" is not \"frižider\"); "
         + "when unsure, keep the word as it is. "
+        + "If <not_in_dictionary> follows, it lists dictated words that are not in the Serbian dictionary: "
+        + "each one is almost certainly misheard (fix it from the sentence and the sounds) or an English word or name "
+        + "(write it correctly). Words not listed exist, but can still be the wrong word for the sentence. "
         + "The text before the cursor (inside <before>) is only context. Rewrite ONLY the text inside <dictated> into "
         + "what the user most likely said: fix misheard words, word boundaries, diacritics (č ć š ž đ) and punctuation, "
         + "keep the meaning, words and style (casual chat stays casual), never add new content, never translate, "
@@ -481,7 +484,7 @@ public final class AiCheckClient {
         .build();
 
     /** ispravljen diktat, ili null ako AI nije dao upotrebljiv odgovor */
-    public static String fixDictation(String apiKey, String model, String before, String dictated) throws AiCheckException {
+    public static String fixDictation(String apiKey, String model, String before, String dictated, String unknownWords) throws AiCheckException {
         if (apiKey == null || apiKey.trim().isEmpty()) {
             throw new AiCheckException(ErrorKind.NO_KEY, "No API key", null);
         }
@@ -501,7 +504,9 @@ public final class AiCheckClient {
                     .format(JsonOutputFormat.builder().schema(DICTATION_SCHEMA).build())
                     .build())
                 .addUserMessage("<before>" + NL + (before == null ? "" : before) + NL + "</before>" + NL
-                    + "<dictated>" + NL + dictated + NL + "</dictated>")
+                    + "<dictated>" + NL + dictated + NL + "</dictated>"
+                    + (unknownWords == null || unknownWords.isEmpty() ? ""
+                        : NL + "<not_in_dictionary>" + NL + unknownWords + NL + "</not_in_dictionary>"))
                 .build();
             Message response = client.messages().create(params);
             reportUsage(m, response);

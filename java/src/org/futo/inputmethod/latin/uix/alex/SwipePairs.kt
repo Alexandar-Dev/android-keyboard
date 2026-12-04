@@ -135,6 +135,35 @@ object SwipePairs {
         return null
     }
 
+    // alex: glas koristi istu listu, sa "prethodnom reci" <glas>: par = sta je model cuo -> sta je AI ispravio
+    const val VOICE = "<glas>"
+
+    /** AI ispravka diktata koju je korisnik zadrzao. Vraca red za log ili null. */
+    @Synchronized
+    fun learnVoice(ctx: Context, heard: String, fixed: String): String? {
+        if (!enabled(ctx)) return null
+        val a = heard.lowercase().trim(); val b = fixed.trim()
+        if (a.isBlank() || b.isBlank() || a == b.lowercase()) return null
+        ensureLoaded(ctx)
+        val k = key(VOICE, a, b.lowercase())
+        val e = map[k] ?: Entry(VOICE, a, b, 0).also { map[k] = it }
+        e.count++
+        if (map.size > MAX_PAIRS) map.remove(map.keys.first())
+        save(ctx)
+        return "nauceno: \"$a\" -> \"${e.to}\" (${e.count})"
+    }
+
+    /** nauceni parovi za glas (cuo -> ispravka), najduzi prvi */
+    @Synchronized
+    fun voicePairs(ctx: Context): List<Pair<String, String>> {
+        if (!enabled(ctx)) return emptyList()
+        ensureLoaded(ctx)
+        // ako je ista greska ispravljena na vise nacina, vazi najcesci
+        return map.values.filter { it.prev == VOICE && it.count >= MIN_COUNT }
+            .groupBy { it.from }.values.map { g -> g.maxBy { it.count } }
+            .sortedByDescending { it.from.length }.map { it.from to it.to }
+    }
+
     @Synchronized
     fun count(ctx: Context): Int { ensureLoaded(ctx); return map.size }
 
