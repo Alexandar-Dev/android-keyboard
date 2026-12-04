@@ -167,6 +167,13 @@ val VoiceInputMenu = UserSettingsMenu(
             setting = org.futo.inputmethod.latin.uix.VOICE_MAIN_LANGUAGE_ONLY
         ).copy(visibilityCheck = visibilityCheckNotSystemVoiceInput),
 
+        // alex: AI ispravka diktata
+        userSettingToggleDataStore(
+            title = R.string.alex_voice_ai_fix,
+            subtitle = R.string.alex_voice_ai_fix_subtitle,
+            setting = org.futo.inputmethod.latin.uix.VOICE_AI_FIX
+        ).copy(visibilityCheck = visibilityCheckNotSystemVoiceInput),
+
         userSettingToggleDataStore(
             title = R.string.voice_input_settings_autostop_vad,
             subtitle = R.string.voice_input_settings_autostop_vad_subtitle,

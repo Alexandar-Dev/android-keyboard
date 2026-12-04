@@ -100,4 +100,6 @@
     <string name="alex_swipe_diagnostics_title">Diagnostics</string>
     <string name="alex_voice_main_only">Only the main language</string>
     <string name="alex_voice_main_only_subtitle">Voice listens only to your first language (e.g. Serbian), even with multilingual typing. English words inside a sentence still come out. Prevents switching to English and made-up phrases like \"I hope you liked this video\".</string>
+    <string name="alex_voice_ai_fix">AI fix of dictation</string>
+    <string name="alex_voice_ai_fix_subtitle">After dictation, AI (Claude) fixes misheard words from the meaning of the sentence, e.g. \"Ajel dobeli\" -> \"A jel dobra\". Needs the API key; about $0.0001 per dictation. If AI does not answer in 6 s, the original text stays.</string>
 </resources>

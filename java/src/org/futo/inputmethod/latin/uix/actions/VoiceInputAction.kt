@@ -270,7 +270,10 @@ private class VoiceInputActionWindow(
 
         manager.getLifecycleScope().launch(Dispatchers.Main) {
             // alex: izbaci poznate Whisper halucinacije (fraze sa kraja YouTube klipova)
-            val cleaned = org.futo.inputmethod.latin.uix.alex.VoiceCleanup.clean(result)
+            val cleaned0 = org.futo.inputmethod.latin.uix.alex.VoiceCleanup.clean(result)
+            // alex: AI ispravka pogresno cutih reci (dok ceka, prikazan je sirovi tekst)
+            val cleaned = org.futo.inputmethod.latin.uix.alex.VoiceAiFix.fix(context, cleaned0,
+                inputTransaction.textContext.beforeCursor?.toString()) { inputTransaction.updatePartial(it) }
             val sanitized = ModelOutputSanitizer.sanitize(cleaned, inputTransaction.textContext)
             inputTransaction.commit(sanitized)
             manager.announce(cleaned)

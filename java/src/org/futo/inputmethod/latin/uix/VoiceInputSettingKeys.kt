@@ -50,6 +50,12 @@ val VOICE_MAIN_LANGUAGE_ONLY = SettingsKey(
     default = true
 )
 
+// alex: AI (Claude) ispravlja pogresno cute reci posle diktiranja
+val VOICE_AI_FIX = SettingsKey(
+    key = booleanPreferencesKey("alex_voice_ai_fix"),
+    default = true
+)
+
 val USE_VAD_AUTOSTOP = SettingsKey(
     key = booleanPreferencesKey("use_vad_autostop"),
     default = true
