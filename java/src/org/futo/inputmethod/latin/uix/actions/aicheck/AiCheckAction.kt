@@ -387,7 +387,7 @@ internal fun ModelSetting() {
         AI_MODELS.forEach { (id, label) ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().selectable(selected = model == id, onClick = { setModel(id) }).padding(vertical = 4.dp).offset(x = 52.dp)
+                modifier = Modifier.fillMaxWidth().selectable(selected = model == id, onClick = { setModel(id) }).padding(start = 52.dp, top = 4.dp, bottom = 4.dp) // alex: padding, ne offset (offset je secao tekst desno)
             ) {
                 RadioButton(selected = model == id, onClick = { setModel(id) })
                 Text(stringResource(label))
