@@ -652,7 +652,15 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
                     break;
                 }
             }
-            // alex: rec koja postoji u svim jezicima (I, a, no, for, s...) ne govori koji je jezik,
+            // alex: "no" je u srpskom recniku (zastareli veznik), ali korisnik ga pise samo na engleskom:
+            // za izbor jezika vazi samo kao engleska rec
+            if ("no".equalsIgnoreCase(word)) {
+                dictionariesValidForWord.clear();
+                for (DictionaryGroup g : mDictionaryGroups) {
+                    if (g.mLocale != null && "en".equals(g.mLocale.getLanguage())) dictionariesValidForWord.add(g);
+                }
+            }
+            // alex: rec koja postoji u svim jezicima (I, a, for, s...) ne govori koji je jezik,
             // pa ne menja poverenje (ranije je vracala na srpski usred engleske recenice)
             boolean allContain = true;
             for (DictionaryGroup dictionaryGroup : mDictionaryGroups) {
