@@ -17,6 +17,8 @@
     <string name="ai_check_count">Mistakes: %1$d</string>
     <string name="ai_check_fix">Fix</string>
     <string name="ai_check_ignore">Ignore</string>
+    <string name="ai_check_ai_options">AI suggestions</string>
+    <string name="ai_check_swipe_options">From swipe</string>
     <string name="ai_check_fix_all">Fix all</string>
     <string name="ai_check_done">Done</string>
     <string name="ai_check_key_title">Claude API key</string>

@@ -15,6 +15,9 @@ public class AiCheckResult {
 
         public String explanation;
 
+        // alex: jos do 2 moguce ispravke (izbor na tap)
+        public List<String> alternatives = new ArrayList<>();
+
         public Issue() { }
     }
 

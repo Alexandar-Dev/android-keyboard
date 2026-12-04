@@ -18,6 +18,8 @@
     <string name="ai_check_count">Greške: %1$d</string>
     <string name="ai_check_fix">Ispravi</string>
     <string name="ai_check_ignore">Ostavi</string>
+    <string name="ai_check_ai_options">AI predlozi</string>
+    <string name="ai_check_swipe_options">Iz swipe-a</string>
     <string name="ai_check_fix_all">Ispravi sve</string>
     <string name="ai_check_done">Gotovo</string>
     <string name="ai_check_key_title">Claude API ključ</string>

@@ -2,7 +2,7 @@ package org.futo.inputmethod.latin.uix.actions.aicheck
 
 // alex: AI provera pravopisa i gramatike (Claude API).
 // Klik na AI: tekst iz polja ide Claude-u, greske se prikazu crveno u prozoru umesto tastature.
-// Klik na crvenu rec: ispravka + objasnjenje, "Ispravi" menja samo tu rec. "Ispravi sve" menja sve.
+// Klik na crvenu rec: do 3 AI predloga + swipe alternative + original; tap menja samo tu rec. "Ispravi sve" menja sve.
 
 import android.content.Context
 import android.util.Log
@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +31,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -173,6 +176,23 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
         applyToField(s.segments, fixed, s.issues)
     }
 
+    // izbor sa liste: ta rec postaje ispravka (original = ostavi kako je)
+    private fun choose(index: Int, word: String) {
+        val s = state as? UiState.Result ?: return
+        if (index !in s.issues.indices) return
+        s.issues[index].replacement = word
+        fix(listOf(index))
+    }
+
+    // druge reci koje je swipe ponudio za tu rec (samo jedna rec), sa istim velikim pocetnim slovom
+    private fun swipeOptions(orig: String): List<String> {
+        if (orig.isBlank() || orig.contains(' ')) return emptyList()
+        val cap = orig.first().isUpperCase()
+        return org.futo.inputmethod.latin.uix.alex.SwipeAlternatives.altsFor(orig)
+            .map { if (cap) it.replaceFirstChar { c -> c.uppercaseChar() } else it }
+            .distinct().take(3)
+    }
+
     @Composable
     override fun windowName(): String = stringResource(R.string.ai_check_title)
 
@@ -209,6 +229,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
         }
     }
 
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun ColumnScope.ResultView(s: UiState.Result) {
         val left = s.issues.indices.count { it !in fixed }
@@ -269,13 +290,32 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("${iss.original}  →  ${iss.replacement}", style = MaterialTheme.typography.titleMedium)
                 if (!iss.explanation.isNullOrBlank()) {
                     Text(iss.explanation, style = MaterialTheme.typography.bodyMedium)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { fix(listOf(sel)) }) { Text(stringResource(R.string.ai_check_fix)) }
-                    FilledTonalButton(onClick = { selected = -1 }) { Text(stringResource(R.string.ai_check_ignore)) }
+                val orig = iss.original ?: ""
+                val aiOpts = (listOf(iss.replacement ?: "") + (iss.alternatives ?: emptyList()))
+                    .map { it.trim() }.filter { it.isNotEmpty() && it != orig }.distinct().take(3)
+                val swOpts = remember(sel, s) { swipeOptions(orig) }
+                    .filter { o -> o != orig && aiOpts.none { it.equals(o, ignoreCase = true) } }
+                Text(stringResource(R.string.ai_check_ai_options), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    aiOpts.forEachIndexed { i, w ->
+                        if (i == 0) Button(onClick = { choose(sel, w) }) { Text(w) }
+                        else FilledTonalButton(onClick = { choose(sel, w) }) { Text(w) }
+                    }
+                }
+                if (swOpts.isNotEmpty()) {
+                    Text(stringResource(R.string.ai_check_swipe_options), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        swOpts.forEach { w -> OutlinedButton(onClick = { choose(sel, w) }) { Text(w) } }
+                    }
+                }
+                OutlinedButton(onClick = { choose(sel, orig) }) {
+                    Text("$orig · " + stringResource(R.string.ai_check_ignore),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

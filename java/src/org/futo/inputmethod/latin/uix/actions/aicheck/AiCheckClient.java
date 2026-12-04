@@ -63,7 +63,9 @@ public final class AiCheckClient {
         + "slang, word choice, tone and informal register. Do not rewrite sentences, do not suggest "
         + "stylistic improvements, and ignore missing capitalization or a missing final period in casual chat messages.\n"
         + "Each issue's \"original\" must be copied exactly from the text, as short as possible (usually one word); "
-        + "\"replacement\" is the corrected form; \"explanation\" is a very short reason. "
+        + "\"replacement\" is the corrected form; \"explanation\" is a very short reason; "
+        + "\"alternatives\" are up to 2 other plausible corrections, less likely than the replacement "
+        + "(other words the user may have meant, or other forms), empty if there are none. "
         + "List issues in the order they appear. If there are no mistakes, return an empty list.\n"
         + "Write every explanation in the language of the text: Serbian text gets Serbian explanations, "
         + "English text gets English explanations.\n"
@@ -87,10 +89,14 @@ public final class AiCheckClient {
         issueProps.put("original", str());
         issueProps.put("replacement", str());
         issueProps.put("explanation", str());
+        Map<String, Object> alts = new LinkedHashMap<>();
+        alts.put("type", "array");
+        alts.put("items", str());
+        issueProps.put("alternatives", alts);
         Map<String, Object> issue = new LinkedHashMap<>();
         issue.put("type", "object");
         issue.put("properties", issueProps);
-        issue.put("required", Arrays.asList("original", "replacement", "explanation"));
+        issue.put("required", Arrays.asList("original", "replacement", "explanation", "alternatives"));
         issue.put("additionalProperties", false);
         Map<String, Object> issues = new LinkedHashMap<>();
         issues.put("type", "array");

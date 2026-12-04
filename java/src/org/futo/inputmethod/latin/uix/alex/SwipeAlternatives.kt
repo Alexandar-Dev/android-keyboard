@@ -32,6 +32,12 @@ object SwipeAlternatives {
         entries[i] = Entry(picked, (listOf(shown) + e.alts).filter { !it.equals(picked, ignoreCase = true) }.take(4))
     }
 
+    /** druge reci koje je swipe ponudio za [word] (najnoviji zapis), ili prazno */
+    @JvmStatic
+    @Synchronized
+    fun altsFor(word: String): List<String> =
+        entries.lastOrNull { it.word == word }?.alts ?: emptyList()
+
     /** redovi "rec: alt1, alt2" za reci koje se nalaze u tekstu (najnovije prvo), ili null */
     @JvmStatic
     @Synchronized
