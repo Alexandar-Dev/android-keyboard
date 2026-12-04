@@ -309,7 +309,9 @@ private class VoiceInputActionWindow(
 
     override fun partialResult(result: String) {
         manager.getLifecycleScope().launch(Dispatchers.Main) {
-            val sanitized = ModelOutputSanitizer.sanitize(result, inputTransaction.textContext)
+            // alex: i delimican tekst odmah u latinici (model pise cirilicu)
+            val latin = org.futo.inputmethod.latin.uix.alex.VoiceCleanup.toLatin(result)
+            val sanitized = ModelOutputSanitizer.sanitize(latin, inputTransaction.textContext)
             inputTransaction.updatePartial(sanitized)
         }
     }
