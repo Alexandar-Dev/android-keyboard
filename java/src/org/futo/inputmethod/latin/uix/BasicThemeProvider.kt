@@ -17,6 +17,7 @@ import androidx.annotation.ColorInt
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -431,6 +432,20 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
 
         val actionKeyRadius = 128.dp * roundness
 
+        // alex: prozorcic na dugom pritisku - na svetloj pozadini tamne ikonice/slova (kao Enter),
+        // izabrana (pod prstom) na sivoj kao tasteri sa svetlom ikonicom
+        // bira se boja sa boljim kontrastom prema pozadini (svetloplava #8db2f9 ima luminance ~0.44)
+        fun contrast(a: Color, b: Color): Float {
+            val la = a.luminance() + 0.05f; val lb = b.luminance() + 0.05f
+            return if (la > lb) la / lb else lb / la
+        }
+        val popupBg = colorScheme.keyboardPress
+        val darkFg = if (colorScheme.onPrimary.luminance() < 0.4f) colorScheme.onPrimary else Color(0xFF10213F)
+        val lightFg = colorScheme.onKeyboardContainer
+        val popupFg = (if (contrast(darkFg, popupBg) > contrast(lightFg, popupBg)) darkFg else lightFg).toArgb()
+        val popupPressedBg = colorScheme.keyboardContainer.toArgb()
+        val popupPressedFg = colorScheme.onKeyboardContainer.toArgb()
+
         keyStyles = mapOf(
             KeyVisualStyle.Action to if(expertMode) {
                 VisualStyleDescriptor(
@@ -470,10 +485,10 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
                 // was previously coloredRoundedRectangle(colorScheme.keyboardPress.toArgb(), dp(keyCornerRadius)),
                 // but it doesn't seem necessary anymore, because MoreKeysKeyboardView draws the same background
                 backgroundDrawable = null,
-                foregroundColor = colorScheme.onKeyboardContainer.toArgb(),
+                foregroundColor = popupFg,
 
-                backgroundDrawablePressed = coloredRoundedRectangle(primary, dp(keyCornerRadius)),
-                foregroundColorPressed = onPrimary
+                backgroundDrawablePressed = coloredRoundedRectangle(popupPressedBg, dp(keyCornerRadius)),
+                foregroundColorPressed = popupPressedFg
             ),
 
             KeyVisualStyle.Functional to if(keyBorders) {
@@ -549,7 +564,7 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
 
         colors[R.styleable.Keyboard_Key_keyPreviewTextColor] = colorScheme.onKeyboardContainer.toArgb()
 
-        moreKeysTextColor = colorScheme.onKeyboardContainer.toArgb()
+        moreKeysTextColor = popupFg
         moreKeysKeyboardBackground = kdcMatcher.matchMoreKeysKeyboardBackground("") ?: coloredRoundedRectangle(colorScheme.keyboardPress.toArgb(), dp(keyCornerRadius))
 
         assert(icons.keys == KeyboardIconsSet.validIcons) {
