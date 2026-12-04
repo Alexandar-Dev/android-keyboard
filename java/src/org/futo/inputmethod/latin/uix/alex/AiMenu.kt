@@ -182,5 +182,11 @@ val AiSettingsMenu = UserSettingsMenu(
         UserSetting(name = R.string.alex_ai_compose_where, component = {
             DisabledUnless(AiComposeEnabledSetting) { ComposePlacementSetting() }
         }),
+        userSettingDecorationOnly { SectionTitle(stringResource(R.string.alex_ai_voice_title)) },
+        userSettingToggleDataStore(
+            title = R.string.alex_voice_ai_fix,
+            subtitle = R.string.alex_voice_ai_fix_subtitle,
+            setting = org.futo.inputmethod.latin.uix.VOICE_AI_FIX
+        ),
     )
 )
