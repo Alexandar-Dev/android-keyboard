@@ -430,7 +430,8 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
             48.dp * roundness
         }
 
-        val actionKeyRadius = 128.dp * roundness
+        // alex: Enter kockast (zaobljen kao ostali tasteri), ne krug
+        val actionKeyRadius = keyCornerRadius
 
         // alex: prozorcic na dugom pritisku - na svetloj pozadini tamne ikonice/slova (kao Enter),
         // izabrana (pod prstom) na sivoj kao tasteri sa svetlom ikonicom
