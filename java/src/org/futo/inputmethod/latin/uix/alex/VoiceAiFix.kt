@@ -38,15 +38,52 @@ object VoiceAiFix {
     fun unknownWords(text: String): List<String> =
         WORD.findAll(text).map { it.value.trim('-', '\'') }.filter { it.length > 1 && !known(it) }.distinct().toList()
 
+    // ispravka se racuna kao zadrzana, osim ako je korisnik vratio cuto (cuto je u tekstu, ispravke nema).
+    // Prazno polje (poruka poslata) = zadrzana.
     private fun confirmPending(app: Context, before: String?) {
         val p = pending
         if (p.isEmpty() || before == null) return
         pending = emptyList()
         val b = before.lowercase()
         for ((heard, fixed) in p) {
-            if (!b.contains(fixed.lowercase())) continue
+            val reverted = Regex("(?<![\\p{L}\\d])" + Regex.escape(heard) + "(?![\\p{L}\\d])").containsMatchIn(b)
+                && !b.contains(fixed.lowercase())
+            if (reverted) { SwipeLog.event(app, true, "glas: vraceno, ne uci \"$heard\" -> \"$fixed\""); continue }
             SwipePairs.learnVoice(app, heard, fixed)?.let { SwipeLog.event(app, true, "glas: $it") }
         }
+    }
+
+    /** AI ne sme da izmisli rec: nova rec van recnika (malim slovom, ne ime) -> taj deo ostaje kako je cuto */
+    private fun rejectInvented(app: Context, heard: String, fixed: String): String {
+        val ha = WORD.findAll(heard).toList(); val fa = WORD.findAll(fixed).toList()
+        val hn = ha.map { norm(it.value) }; val fn = fa.map { norm(it.value) }
+        val n = ha.size; val m = fa.size
+        val dp = Array(n + 1) { IntArray(m + 1) }
+        for (i in n - 1 downTo 0) for (j in m - 1 downTo 0)
+            dp[i][j] = if (hn[i] == fn[j]) dp[i + 1][j + 1] + 1 else maxOf(dp[i + 1][j], dp[i][j + 1])
+        val repl = ArrayList<Triple<IntRange, String, String>>() // opseg u fixed, zamena (cuto), izmisljena rec
+        var i = 0; var j = 0
+        while (i < n || j < m) {
+            if (i < n && j < m && hn[i] == fn[j]) { i++; j++; continue }
+            val i0 = i; val j0 = j
+            while ((i < n || j < m) && !(i < n && j < m && hn[i] == fn[j])) {
+                if (j >= m || (i < n && dp[i + 1][j] >= dp[i][j + 1])) i++ else j++
+            }
+            if (j > j0) {
+                val bad = fa.subList(j0, j).map { it.value.trim('-', '\'') }
+                    .firstOrNull { w -> w.length > 1 && w.first().isLowerCase() && !known(w) }
+                if (bad != null) {
+                    val h = if (i > i0) heard.substring(ha[i0].range.first, ha[i - 1].range.last + 1) else ""
+                    repl.add(Triple(fa[j0].range.first..fa[j - 1].range.last, h, bad))
+                }
+            }
+        }
+        if (repl.isEmpty()) return fixed
+        val sb = StringBuilder(fixed)
+        for ((r, h, _) in repl.reversed()) sb.replace(r.first, r.last + 1, h)
+        val out = sb.toString().replace(Regex("\\s{2,}"), " ").trim()
+        SwipeLog.event(app, true, "glas: AI izmislio ${repl.joinToString(", ") { "\"${it.third}\"" }} -> vraceno cuto")
+        return out
     }
 
     private fun applyLearned(app: Context, text: String): String {
@@ -120,7 +157,7 @@ object VoiceAiFix {
             SwipeLog.event(app, true, "glas: AI bez odgovora ($ms ms) | \"$text\"$unk")
             return text
         }
-        val out = VoiceCleanup.toLatin(res)
+        val out = try { rejectInvented(app, text, VoiceCleanup.toLatin(res)) } catch (_: Exception) { VoiceCleanup.toLatin(res) }
         SwipeLog.event(app, true, if (out == text) "glas: AI bez promene ($ms ms) | \"$text\"$unk"
             else "glas: \"$text\" -> \"$out\" ($ms ms)$unk")
         pending = try { diffPairs(text, out) } catch (_: Exception) { emptyList() }
