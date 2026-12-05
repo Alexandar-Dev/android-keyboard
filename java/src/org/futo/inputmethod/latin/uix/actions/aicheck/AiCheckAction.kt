@@ -268,6 +268,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = true)
+                .heightIn(min = 64.dp) // alex: tekst se uvek vidi bar jedan-dva reda
                 .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
                 .padding(12.dp)
                 .verticalScroll(rememberScrollState())
@@ -291,7 +292,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 300.dp)
+                    .heightIn(max = 220.dp)
                     .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp))
                     .verticalScroll(rememberScrollState())
                     .padding(12.dp),
