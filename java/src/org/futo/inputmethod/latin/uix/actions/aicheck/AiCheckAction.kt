@@ -286,10 +286,13 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
         val sel = selected
         if (sel >= 0 && sel < s.issues.size && sel !in fixed) {
             val iss = s.issues[sel]
+            // alex: kartica se skraćuje i skroluje, da dugmad (Ostavi, Fix all, Done) ne izađu van prozora
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f, fill = false)
                     .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp))
+                    .verticalScroll(rememberScrollState())
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
