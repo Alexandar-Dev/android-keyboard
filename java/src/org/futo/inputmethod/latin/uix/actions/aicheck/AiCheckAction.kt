@@ -107,6 +107,7 @@ private fun buildSegments(text: String, issues: List<AiCheckResult.Issue>): Pair
 private sealed class UiState {
     object Empty : UiState()
     object NoKey : UiState()
+    object Incognito : UiState() // alex
     object Loading : UiState()
     data class Error(val kind: AiCheckClient.ErrorKind, val message: String?) : UiState()
     data class Result(val segments: List<Segment>, val issues: List<AiCheckResult.Issue>) : UiState()
@@ -130,6 +131,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
 
     private fun start() {
         val text = readFieldText()
+        if (org.futo.inputmethod.latin.uix.alex.Incognito.isActive()) { state = UiState.Incognito; return }
         if (text.isNullOrBlank()) { state = UiState.Empty; return }
         val ctx = manager.getContext()
         val key = ctx.getSetting(AiCheckApiKey)
@@ -210,6 +212,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                 }
                 UiState.Empty -> Text(stringResource(R.string.ai_check_empty))
                 UiState.NoKey -> Text(stringResource(R.string.ai_check_no_key))
+                UiState.Incognito -> Text(stringResource(R.string.alex_incognito_ai_off))
                 is UiState.Error -> {
                     Text(stringResource(when (s.kind) {
                         AiCheckClient.ErrorKind.BAD_KEY -> R.string.ai_check_err_key

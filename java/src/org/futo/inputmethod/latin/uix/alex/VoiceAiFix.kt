@@ -128,6 +128,8 @@ object VoiceAiFix {
     suspend fun fix(ctx: Context, text0: String, before: String?, showPending: (String) -> Unit): String {
         val app = ctx.applicationContext
         if (text0.isBlank()) return text0
+        // alex: inkognito -> bez AI-ja i bez ucenja; nauceni parovi se i dalje primenjuju
+        if (Incognito.isActive()) { pending = emptyList(); return try { applyLearned(app, text0) } catch (_: Exception) { text0 } }
         try { confirmPending(app, before) } catch (_: Exception) {}
         val text = try { applyLearned(app, text0) } catch (_: Exception) { text0 }
         if (text.trim().split(Regex("\\s+")).size < 2) {

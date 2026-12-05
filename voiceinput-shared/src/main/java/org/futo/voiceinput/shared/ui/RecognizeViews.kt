@@ -193,9 +193,11 @@ fun InnerRecognize(
 
         Text(
             text,
+            // alex: tekst na dnu prozora, ne preko kruga mikrofona
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .offset(x = 0.dp, y = 48.dp),
+                .padding(start = 64.dp, end = 64.dp, bottom = 20.dp),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface
         )

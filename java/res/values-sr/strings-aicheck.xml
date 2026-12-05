@@ -107,4 +107,9 @@
     <string name="alex_voice_saved">Diktat sačuvan: upisaće se kad se tastatura vrati (i u clipboard-u je)</string>
     <string name="alex_voice_ai_fix">AI ispravka diktata</string>
     <string name="alex_voice_ai_fix_subtitle">Posle diktiranja AI (Claude) ispravi pogrešno čute reči po smislu rečenice, npr. \"Ajel dobeli\" -> \"A jel dobra\". Treba API ključ; oko $0,0001 po diktatu. Ako AI ne odgovori za 6 s, ostaje originalni tekst.</string>
+    <string name="alex_incognito_title">Inkognito</string>
+    <string name="alex_incognito_on">Inkognito uključen: bez učenja, bez loga, AI isključen</string>
+    <string name="alex_incognito_off">Inkognito isključen</string>
+    <string name="alex_incognito_app">Inkognito (iz aplikacije): bez učenja, bez loga, AI isključen</string>
+    <string name="alex_incognito_ai_off">Inkognito je uključen: AI je isključen.</string>
 </resources>

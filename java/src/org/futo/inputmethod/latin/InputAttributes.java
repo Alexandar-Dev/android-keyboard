@@ -66,7 +66,9 @@ public final class InputAttributes {
     final public boolean mSendKeyEventsMode;
     final public boolean mIsGeneralTextInput;
     final public boolean mIsWebField;
-    final public boolean mNoLearning;
+    public boolean mNoLearning; // alex: nije final, rucni inkognito ga menja (alexRefreshIncognito)
+    public boolean mAlexBaseNoLearning = false;
+    public boolean mAlexAppIncognito = false;
     final private int mInputType;
     final private EditorInfo mEditorInfo;
     final private String mPackageNameForPrivateImeOptions;
@@ -107,7 +109,7 @@ public final class InputAttributes {
             mShouldInsertSpacesAutomatically = false;
             mDisableGestureFloatingPreviewText = false;
             mIsGeneralTextInput = false;
-            mNoLearning = false;
+            mNoLearning = org.futo.inputmethod.latin.uix.alex.Incognito.getManual();
             mIsEmailField = false;
             mSendKeyEventsMode = true;
             mIsWebField = false;
@@ -184,7 +186,9 @@ public final class InputAttributes {
             noLearning = (mEditorInfo.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0;
         }
 
-        mNoLearning = noLearning || mIsPasswordField || mIsCodeField;
+        mAlexAppIncognito = noLearning && !mIsPasswordField && !mIsCodeField;
+        mAlexBaseNoLearning = noLearning || mIsPasswordField || mIsCodeField;
+        mNoLearning = mAlexBaseNoLearning || org.futo.inputmethod.latin.uix.alex.Incognito.getManual();
 
         final Map<String, String> privateImeOptions = parsePrivateImeOptions(editorInfo);
         if(privateImeOptions.containsKey("org.futo.inputmethod.latin.ForceLocale")) {
@@ -395,5 +399,10 @@ public final class InputAttributes {
             return CODE_FIELD_NO_COMPOSITION;
 
         return NOT_A_CODE_FIELD;
+    }
+
+    // alex: rucni inkognito ukljucen/iskljucen usred polja
+    public void alexRefreshIncognito() {
+        mNoLearning = mAlexBaseNoLearning || org.futo.inputmethod.latin.uix.alex.Incognito.getManual();
     }
 }

@@ -45,6 +45,7 @@ private const val MAX_CHARS_T = 4000
 private sealed class TrState {
     object Empty : TrState()
     object NoKey : TrState()
+    object Incognito : TrState() // alex
     object Loading : TrState()
     data class Error(val kind: AiCheckClient.ErrorKind, val message: String?) : TrState()
     data class Done(val text: String) : TrState()
@@ -64,6 +65,7 @@ private class AiTranslateWindow(private val manager: KeyboardManagerForAction) :
 
     private fun start() {
         val text = readFieldText()
+        if (org.futo.inputmethod.latin.uix.alex.Incognito.isActive()) { state = TrState.Incognito; return }
         if (text.isNullOrBlank()) { state = TrState.Empty; return }
         val ctx = manager.getContext()
         val key = ctx.getSetting(AiCheckApiKey)
@@ -113,6 +115,7 @@ private class AiTranslateWindow(private val manager: KeyboardManagerForAction) :
                 }
                 TrState.Empty -> Text(stringResource(R.string.ai_check_empty))
                 TrState.NoKey -> Text(stringResource(R.string.ai_check_no_key))
+                TrState.Incognito -> Text(stringResource(R.string.alex_incognito_ai_off))
                 is TrState.Error -> {
                     Text(stringResource(when (s.kind) {
                         AiCheckClient.ErrorKind.BAD_KEY -> R.string.ai_check_err_key

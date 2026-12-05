@@ -44,7 +44,7 @@ object AiTopic {
 
     /** Poziva se posle swipe-a / reci; sam odluci da li treba novi zahtev. allowed=false u lozinkama/inkognito. */
     fun update(ctx: Context, textBefore: String?, allowed: Boolean) {
-        if (!allowed || textBefore == null) return
+        if (!allowed || textBefore == null || Incognito.isActive()) return
         val enabled = try { ctx.getSetting(AiTopicEnabledSetting) } catch (_: Exception) { false }
         if (!enabled) return
         val text = textBefore.takeLast(MAX_TEXT).trim()

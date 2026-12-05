@@ -22,6 +22,7 @@ object SwipeLog {
 
     @Synchronized
     fun append(ctx: Context, record: String) {
+        if (Incognito.isActive()) return // alex: inkognito -> nista u log
         try {
             val f = file(ctx)
             if (f.exists() && f.length() > MAX_BYTES) {
@@ -68,7 +69,7 @@ object SwipeLog {
 
     fun pick(ctx: Context, allowed: Boolean, word: String, source: String, pos: Int,
              list: List<String>, before: String?) {
-        if (!allowed) return
+        if (!allowed || Incognito.isActive()) return
         try {
             if (!ctx.getSetting(SwipeLogSetting)) return
         } catch (_: Exception) { return }
@@ -81,7 +82,7 @@ object SwipeLog {
     // alex: kucanje - rec potvrdjena razmakom/znakom (automatska ispravka ili ostavljena kako je
     // otkucana) i vracanje ispravke backspace-om. allowed = false u lozinkama / inkognito.
     fun event(ctx: Context, allowed: Boolean, rec: String) {
-        if (!allowed) return
+        if (!allowed || Incognito.isActive()) return
         try {
             if (!ctx.getSetting(SwipeLogSetting)) return
         } catch (_: Exception) { return }

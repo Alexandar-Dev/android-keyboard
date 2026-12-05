@@ -551,10 +551,14 @@ fun LazyItemScope.ActionItem(idx: Int, action: Action, onSelect: (Action) -> Uni
         .width(width)
         .fillMaxHeight()
 
-    val contentCol = LocalKeyboardScheme.current.onBackground
+    // alex: rucni inkognito ukljucen -> ikonica plava na plavkastoj pozadini
+    val alexIncOn = action == org.futo.inputmethod.latin.uix.alex.IncognitoAction &&
+        org.futo.inputmethod.latin.uix.alex.Incognito.manualState.value
+    val contentCol = if (alexIncOn) androidx.compose.ui.graphics.Color(0xFF8DB2F9) else LocalKeyboardScheme.current.onBackground
 
     Box(modifier = modifier
         .clip(CircleShape)
+        .then(if (alexIncOn) Modifier.background(androidx.compose.ui.graphics.Color(0xFF2C3B57)) else Modifier)
         .combinedClickable(
             onLongClick = action.altPressImpl?.let { { onLongSelect(action) } },
             onClick = { onSelect(action) }), contentAlignment = Center) {
@@ -883,6 +887,8 @@ fun ActionBar(
 
                 // alex: oznaka automatske AI provere
                 org.futo.inputmethod.latin.uix.alex.AutoAiChip()
+                // alex: oznaka inkognita
+                org.futo.inputmethod.latin.uix.alex.IncognitoChip()
 
                 if(oldActionBar.value && isActionsExpanded) {
                     Box(modifier = Modifier
@@ -1298,6 +1304,8 @@ private fun RowScope.InlineCandidates(
             item {
                 // alex: oznaka automatske AI provere
                 org.futo.inputmethod.latin.uix.alex.AutoAiChip()
+                // alex: oznaka inkognita
+                org.futo.inputmethod.latin.uix.alex.IncognitoChip()
             }
             itemsIndexed(wordList) { i, it ->
                 CandidateItem(Modifier.height(ActionBarHeight), it,

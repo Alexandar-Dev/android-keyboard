@@ -215,6 +215,7 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
     override fun onCreate() {
         languageModelFacilitator.launchProcessor()
         org.futo.inputmethod.latin.uix.alex.AiUsage.init(context) // alex: brojanje AI troska
+        org.futo.inputmethod.latin.uix.alex.Incognito.init(context) // alex: rucni inkognito
         org.futo.inputmethod.latin.uix.alex.AiCompose.currentText = { // alex: dopuna recenice
             try { inputLogic.mConnection.getTextBeforeCursor(1500, 0)?.toString() } catch(e: Exception) { null }
         }
@@ -278,6 +279,7 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         languageModelFacilitator.onStartInput()
         // alex: automatska AI provera pocinje iz pocetka za svako polje
         org.futo.inputmethod.latin.uix.alex.AutoAiCheck.reset()
+        org.futo.inputmethod.latin.uix.alex.Incognito.onStartInput(helper.getCurrentEditorInfo()) // alex: inkognito iz aplikacije
         org.futo.inputmethod.latin.uix.alex.AutoAiCheck.fixAllHandler = { fixAllAutoAi() }
         org.futo.inputmethod.latin.uix.alex.AutoAiCheck.runHandler = { runAutoAiCheck() }
         inputLogic.startInput(

@@ -106,4 +106,9 @@
     <string name="alex_voice_saved">Dictation saved: it will be typed when the keyboard is back (also in clipboard)</string>
     <string name="alex_voice_ai_fix">AI fix of dictation</string>
     <string name="alex_voice_ai_fix_subtitle">After dictation, AI (Claude) fixes misheard words from the meaning of the sentence, e.g. \"Ajel dobeli\" -> \"A jel dobra\". Needs the API key; about $0.0001 per dictation. If AI does not answer in 6 s, the original text stays.</string>
+    <string name="alex_incognito_title">Incognito</string>
+    <string name="alex_incognito_on">Incognito on: no learning, no log, AI off</string>
+    <string name="alex_incognito_off">Incognito off</string>
+    <string name="alex_incognito_app">Incognito (from app): no learning, no log, AI off</string>
+    <string name="alex_incognito_ai_off">Incognito is on: AI is off.</string>
 </resources>

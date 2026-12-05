@@ -82,7 +82,7 @@ object AiCompose {
      */
     fun onInput(ctx: Context, allowed: Boolean, midTypedWord: Boolean) {
         clear()
-        if (!allowed || midTypedWord) return
+        if (!allowed || midTypedWord || Incognito.isActive()) return
         val on = try { ctx.getSetting(AiComposeEnabledSetting) } catch (_: Exception) { false }
         if (!on) return
         val app = ctx.applicationContext

@@ -105,7 +105,7 @@ object SwipePairs {
     /** tap posle swipe-a: prvi predlog je bio [shownFirst], korisnik je izabrao [picked]. Vraca red za log ili null. */
     @Synchronized
     fun learn(ctx: Context, prev: String, shownFirst: String, picked: String): String? {
-        if (!enabled(ctx)) return null
+        if (!enabled(ctx) || Incognito.isActive()) return null
         val a = shownFirst.lowercase(); val b = picked.lowercase()
         if (a == b || a.isBlank() || b.isBlank()) return null
         ensureLoaded(ctx)
@@ -141,7 +141,7 @@ object SwipePairs {
     /** AI ispravka diktata koju je korisnik zadrzao. Vraca red za log ili null. */
     @Synchronized
     fun learnVoice(ctx: Context, heard: String, fixed: String): String? {
-        if (!enabled(ctx)) return null
+        if (!enabled(ctx) || Incognito.isActive()) return null
         val a = heard.lowercase().trim(); val b = fixed.trim()
         if (a.isBlank() || b.isBlank() || a == b.lowercase()) return null
         ensureLoaded(ctx)
