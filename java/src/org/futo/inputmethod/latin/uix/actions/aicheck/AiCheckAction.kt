@@ -304,8 +304,6 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                 val orig = iss.original ?: ""
                 val aiOpts = (listOf(iss.replacement ?: "") + (iss.alternatives ?: emptyList()))
                     .map { it.trim() }.filter { it.isNotEmpty() && it != orig }.distinct().take(3)
-                val swOpts = remember(sel, s) { swipeOptions(orig) }
-                    .filter { o -> o != orig && aiOpts.none { it.equals(o, ignoreCase = true) } }
                 Text(stringResource(R.string.ai_check_ai_options), style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -314,13 +312,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                         else FilledTonalButton(onClick = { choose(sel, w) }) { Text(w) }
                     }
                 }
-                if (swOpts.isNotEmpty()) {
-                    Text(stringResource(R.string.ai_check_swipe_options), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        swOpts.forEach { w -> OutlinedButton(onClick = { choose(sel, w) }) { Text(w) } }
-                    }
-                }
+                // alex: "From swipe" izbaceno (korisnik: uglavnom bez smisla); AI ih vec dobija u <swipe_alternatives>
                 OutlinedButton(onClick = { choose(sel, orig) }) {
                     Text("$orig · " + stringResource(R.string.ai_check_ignore),
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
