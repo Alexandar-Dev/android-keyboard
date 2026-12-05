@@ -110,7 +110,8 @@ val SettingsMenus = listOf(
     HelpMenu,
     MiscMenu,
     CreditsScreenLite,
-    IMESettingsMenu
+    IMESettingsMenu,
+    org.futo.inputmethod.latin.uix.alex.DiagnosticsMenu // alex
 ) + AllActions.mapNotNull { it.settingsMenu } + SettingsByLanguage.values
 
 

@@ -144,6 +144,14 @@ val HomeScreenLite = UserSettingsMenu(
             icon = R.drawable.themes
         ),
 
+        // alex: Dijagnostika (typing log), pre Payment
+        userSettingNavigationItem(
+            title = R.string.alex_swipe_diagnostics_title,
+            style = NavigationItemStyle.HomeSecondary,
+            navigateTo = org.futo.inputmethod.latin.uix.alex.DiagnosticsMenu.navPath,
+            icon = R.drawable.file_text
+        ),
+
         //if(!isPaid) {
         userSettingNavigationItem(
             title = R.string.payment_screen_short_title,
