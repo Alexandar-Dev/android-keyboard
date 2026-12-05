@@ -311,9 +311,14 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                     }
                 }
                 // alex: "From swipe" izbaceno (korisnik: uglavnom bez smisla); AI ih vec dobija u <swipe_alternatives>
-                OutlinedButton(shape = RoundedCornerShape(9.dp), onClick = { choose(sel, orig) }) {
-                    Text("$orig · " + stringResource(R.string.ai_check_ignore),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // alex: strelica nazad - samo zatvori predloge, rec ostaje crvena (nije promenjena)
+                OutlinedButton(shape = RoundedCornerShape(9.dp), onClick = { selected = -1 }) {
+                    androidx.compose.material3.Icon(
+                        painter = androidx.compose.ui.res.painterResource(R.drawable.arrow_left),
+                        contentDescription = stringResource(R.string.ai_check_ignore),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }
