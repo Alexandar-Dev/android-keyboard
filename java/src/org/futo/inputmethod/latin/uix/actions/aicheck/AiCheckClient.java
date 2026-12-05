@@ -82,6 +82,10 @@ public final class AiCheckClient {
         + "If <swipe_alternatives> follows the text: each line is a swiped word and the other words the keyboard offered "
         + "for the same swipe. If one of them clearly fits the sentence better, use it as the correction "
         + "(\"Ste uradili?\" with \"Šta, Sta\" -> \"Šta\"). Do not flag a word only because alternatives exist.\n"
+        + "If <dictionary_candidates> follows: each line is a word that is not in the keyboard dictionary and real "
+        + "dictionary words that are close to it on the keyboard, closest first. The meant word is usually one of them: "
+        + "pick the one that fits the sentence (\"sodas: dodaš, …\" -> \"dodaš\"). Names, English words and slang "
+        + "the user meant are not mistakes. If none fits, you may use another word.\n"
         + "\n"
         + "Output, one issue per wrong word, in text order (empty list if everything is fine):\n"
         + "- \"original\": copied exactly from the text, as short as possible (usually one word).\n"
@@ -156,6 +160,11 @@ public final class AiCheckClient {
         } catch (RuntimeException ignored) { }
         String msg = "<text>" + NL + text + NL + "</text>";
         if (hints != null) msg += NL + "<swipe_alternatives>" + NL + hints + NL + "</swipe_alternatives>";
+        String dict = null;
+        try {
+            dict = org.futo.inputmethod.latin.uix.alex.DictCandidates.hintsFor(text);
+        } catch (RuntimeException ignored) { }
+        if (dict != null) msg += NL + "<dictionary_candidates>" + NL + dict + NL + "</dictionary_candidates>";
         return msg;
     }
 

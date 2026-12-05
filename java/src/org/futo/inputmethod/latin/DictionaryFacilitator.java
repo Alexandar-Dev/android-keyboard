@@ -182,6 +182,9 @@ public interface DictionaryFacilitator {
 
     boolean isValidSuggestionWord(final String word);
 
+    // alex: frekvencija reci (za kandidate AI provere), < 0 ako je nema
+    default int alexWordFrequency(final String word) { return -1; }
+
     boolean clearUserHistoryDictionary(final Context context);
 
     void flushUserHistoryDictionaries();
