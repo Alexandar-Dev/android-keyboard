@@ -304,8 +304,6 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                 val orig = iss.original ?: ""
                 val aiOpts = (listOf(iss.replacement ?: "") + (iss.alternatives ?: emptyList()))
                     .map { it.trim() }.filter { it.isNotEmpty() && it != orig }.distinct().take(3)
-                Text(stringResource(R.string.ai_check_ai_options), style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     aiOpts.forEachIndexed { i, w ->
                         if (i == 0) Button(shape = RoundedCornerShape(9.dp), onClick = { choose(sel, w) }) { Text(w) }
