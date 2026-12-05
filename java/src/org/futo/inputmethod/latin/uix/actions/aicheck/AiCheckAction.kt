@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -286,11 +287,11 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
         val sel = selected
         if (sel >= 0 && sel < s.issues.size && sel !in fixed) {
             val iss = s.issues[sel]
-            // alex: kartica se skraćuje i skroluje, da dugmad (Ostavi, Fix all, Done) ne izađu van prozora
+            // alex: kartica se vidi cela (do 300dp, preko toga skrol); tekst iznad se smanjuje
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false)
+                    .heightIn(max = 300.dp)
                     .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp))
                     .verticalScroll(rememberScrollState())
                     .padding(12.dp),
