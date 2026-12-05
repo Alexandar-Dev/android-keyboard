@@ -128,14 +128,14 @@ private class AiTranslateWindow(private val manager: KeyboardManagerForAction) :
                     if (s.kind == AiCheckClient.ErrorKind.OTHER && !s.message.isNullOrBlank()) {
                         Text(s.message.take(200), style = MaterialTheme.typography.bodySmall)
                     }
-                    FilledTonalButton(onClick = { start() }) { Text(stringResource(R.string.ai_check_retry)) }
+                    FilledTonalButton(shape = RoundedCornerShape(9.dp), onClick = { start() }) { Text(stringResource(R.string.ai_check_retry)) }
                 }
                 is TrState.Done -> {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f, fill = true)
-                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(9.dp))
                             .padding(12.dp)
                             .verticalScroll(rememberScrollState())
                     ) {
@@ -143,10 +143,12 @@ private class AiTranslateWindow(private val manager: KeyboardManagerForAction) :
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         Button(
+                            shape = RoundedCornerShape(9.dp),
                             onClick = { replaceField(s.text); manager.closeActionWindow() },
                             modifier = Modifier.weight(1f)
                         ) { Text(stringResource(R.string.ai_translate_replace)) }
                         FilledTonalButton(
+                            shape = RoundedCornerShape(9.dp),
                             onClick = { manager.closeActionWindow() },
                             modifier = Modifier.weight(1f)
                         ) { Text(stringResource(R.string.ai_check_done)) }

@@ -226,7 +226,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                     if (s.kind == AiCheckClient.ErrorKind.OTHER && !s.message.isNullOrBlank()) {
                         Text(s.message.take(200), style = MaterialTheme.typography.bodySmall)
                     }
-                    FilledTonalButton(onClick = { start() }) { Text(stringResource(R.string.ai_check_retry)) }
+                    FilledTonalButton(shape = RoundedCornerShape(9.dp), onClick = { start() }) { Text(stringResource(R.string.ai_check_retry)) }
                 }
                 is UiState.Result -> ResultView(s)
             }
@@ -269,7 +269,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                 .fillMaxWidth()
                 .weight(1f, fill = true)
                 .heightIn(min = 64.dp) // alex: tekst se uvek vidi bar jedan-dva reda
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(9.dp))
                 .padding(12.dp)
                 .verticalScroll(rememberScrollState())
         ) {
@@ -293,7 +293,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 220.dp)
-                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(9.dp))
                     .verticalScroll(rememberScrollState())
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -308,12 +308,12 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     aiOpts.forEachIndexed { i, w ->
-                        if (i == 0) Button(onClick = { choose(sel, w) }) { Text(w) }
-                        else FilledTonalButton(onClick = { choose(sel, w) }) { Text(w) }
+                        if (i == 0) Button(shape = RoundedCornerShape(9.dp), onClick = { choose(sel, w) }) { Text(w) }
+                        else FilledTonalButton(shape = RoundedCornerShape(9.dp), onClick = { choose(sel, w) }) { Text(w) }
                     }
                 }
                 // alex: "From swipe" izbaceno (korisnik: uglavnom bez smisla); AI ih vec dobija u <swipe_alternatives>
-                OutlinedButton(onClick = { choose(sel, orig) }) {
+                OutlinedButton(shape = RoundedCornerShape(9.dp), onClick = { choose(sel, orig) }) {
                     Text("$orig · " + stringResource(R.string.ai_check_ignore),
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -322,11 +322,13 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Button(
+                shape = RoundedCornerShape(9.dp),
                 onClick = { fix(s.issues.indices.toList()) },
                 enabled = left > 0,
                 modifier = Modifier.weight(1f)
             ) { Text(stringResource(R.string.ai_check_fix_all)) }
             FilledTonalButton(
+                shape = RoundedCornerShape(9.dp),
                 onClick = { manager.closeActionWindow() },
                 modifier = Modifier.weight(1f)
             ) { Text(stringResource(R.string.ai_check_done)) }
@@ -357,7 +359,7 @@ internal fun ApiKeySetting() {
             modifier = Modifier.fillMaxWidth()
         )
         Text(stringResource(R.string.ai_check_key_hint), style = MaterialTheme.typography.bodySmall)
-        FilledTonalButton(onClick = {
+        FilledTonalButton(shape = RoundedCornerShape(9.dp), onClick = {
             status = testing
             scope.launch {
                 status = try {
