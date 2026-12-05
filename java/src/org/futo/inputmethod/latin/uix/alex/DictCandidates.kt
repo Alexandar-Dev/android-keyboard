@@ -10,7 +10,8 @@ object DictCandidates {
     @Volatile var frequency: ((String) -> Int)? = null
 
     private const val MAX_WORDS = 15
-    private const val MAX_CANDS = 5
+    private const val MAX_CANDS = 6
+    private const val RARE = 60
 
     private val ROWS = listOf("qwertzuiopš", "asdfghjklčćž", "yxcvbnm")
     private const val LETTERS = "abcčćdđefghijklmnopqrsštuvwxyzž"
@@ -34,9 +35,30 @@ object DictCandidates {
         }
     }
 
-    private fun subs(c: Char): String = (NEIGH[c] ?: "") + (DIAC[c] ?: "")
+    // tasteri do ~2 mesta dalje (a nisu susedi) - "teno" -> "tamo" (e i a nisu susedni)
+    private val FAR: Map<Char, String> = buildMap {
+        fun pos(r: Int, i: Int) = Pair(i + r * 0.5, r.toDouble())
+        val all = ROWS.flatMapIndexed { r, row -> row.mapIndexed { i, ch -> Triple(ch, r, i) } }
+        for ((ch, r, i) in all) {
+            val (x, y) = pos(r, i)
+            val sb = StringBuilder()
+            for ((o, r2, i2) in all) {
+                if (o == ch || NEIGH[ch]?.contains(o) == true) continue
+                val (x2, y2) = pos(r2, i2)
+                if (Math.hypot(x - x2, y - y2) <= 2.3) sb.append(o)
+            }
+            put(ch, sb.toString())
+        }
+    }
 
-    private fun candidates(word: String): List<String> {
+    private fun subs(c: Char): String = (NEIGH[c] ?: "") + (DIAC[c] ?: "")
+    private fun subCost(from: Char, to: Char): Int = when {
+        DIAC[from]?.contains(to) == true -> 0
+        NEIGH[from]?.contains(to) == true -> 1
+        else -> 2
+    }
+
+    private fun candidates(word: String, minFreq: Int = -1): List<String> {
         val known = isWord ?: return emptyList()
         val freq = frequency
         val w = word.lowercase()
@@ -50,11 +72,17 @@ object DictCandidates {
             if (i + 1 < w.length) add(w.substring(0, i) + w[i + 1] + w[i] + w.substring(i + 2), 1)
         }
         for (i in 0..w.length) for (l in LETTERS) add(w.substring(0, i) + l + w.substring(i), 1)
-        // 2 zamene slova (susedno/kvacica)
-        for (i in w.indices) for (si in subs(w[i])) for (j in i + 1 until w.length) for (sj in subs(w[j])) {
-            val ch = w.toCharArray(); ch[i] = si; ch[j] = sj
-            val k = (if (DIAC[w[i]]?.contains(si) == true) 0 else 1) + (if (DIAC[w[j]]?.contains(sj) == true) 0 else 1)
-            add(String(ch), k)
+        // 1 dalji taster (cena 2)
+        for (i in w.indices) for (s in FAR[w[i]] ?: "") add(w.substring(0, i) + s + w.substring(i + 1), 2)
+        // 2 zamene slova (susedno/kvacica, a najvise jedna dalja)
+        for (i in w.indices) for (j in i + 1 until w.length) {
+            val si = subs(w[i]) + (FAR[w[i]] ?: ""); val sj = subs(w[j]) + (FAR[w[j]] ?: "")
+            for (a in si) for (b in sj) {
+                val ka = subCost(w[i], a); val kb = subCost(w[j], b)
+                if (ka == 2 && kb == 2) continue
+                val ch = w.toCharArray(); ch[i] = a; ch[j] = b
+                add(String(ch), ka + kb)
+            }
         }
         val found = ArrayList<Triple<String, Int, Int>>()
         for ((c, k) in cost) {
@@ -64,7 +92,9 @@ object DictCandidates {
             found.add(Triple(c, k, f))
         }
         val cap = word.first().isUpperCase()
-        return found.sortedWith(compareBy<Triple<String, Int, Int>> { it.second }.thenByDescending { it.third })
+        // cesta rec malo dalje moze ispred retke bliske: ocena = frekvencija - 35 po koraku
+        return found.filter { it.third > minFreq }
+            .sortedByDescending { it.third - 35 * it.second }
             .take(MAX_CANDS)
             .map { if (cap) it.first.replaceFirstChar { ch -> ch.uppercaseChar() } else it.first }
     }
@@ -79,8 +109,10 @@ object DictCandidates {
             val word = m.value
             if (word.length < 2 || !seen.add(word.lowercase())) continue
             val ok = try { known(word) || known(word.lowercase()) } catch (_: Exception) { true }
-            if (ok) continue
-            val c = try { candidates(word) } catch (_: Exception) { emptyList() }
+            // retka rec iz recnika (npr. "teno", f=47) je cesto promasaj -> kandidati samo mnogo cesce reci
+            val f = if (ok) (try { frequency?.invoke(word.lowercase()) ?: 255 } catch (_: Exception) { 255 }) else -1
+            if (ok && (f < 0 || f >= RARE || word.first().isUpperCase())) continue
+            val c = try { candidates(word, if (ok) f + 60 else -1) } catch (_: Exception) { emptyList() }
             if (c.isNotEmpty()) lines.add(word + ": " + c.joinToString(", "))
             if (lines.size >= MAX_WORDS) break
         }
