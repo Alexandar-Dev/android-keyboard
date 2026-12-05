@@ -118,6 +118,8 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
     private var state by mutableStateOf<UiState>(UiState.Loading)
     private var fixed by mutableStateOf(setOf<Int>())
     private var selected by mutableStateOf(-1)
+    // prvi AI predlog za svaku gresku (pre nego sto ga izbor promeni); mora pre init { start() }
+    private val firstRepl = HashMap<Int, String>()
 
     init {
         start()
@@ -139,7 +141,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
         if (key.isBlank()) { state = UiState.NoKey; return }
         val model = ctx.getSetting(AiCheckModel)
         state = UiState.Loading
-        fixed = setOf(); selected = -1
+        fixed = setOf(); selected = -1; firstRepl.clear()
         manager.getLifecycleScope().launch {
             state = try {
                 val result = withContext(Dispatchers.IO) { AiCheckClient.check(key, model, text) }
@@ -183,8 +185,17 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
     private fun choose(index: Int, word: String) {
         val s = state as? UiState.Result ?: return
         if (index !in s.issues.indices) return
+        if (index !in firstRepl) firstRepl[index] = s.issues[index].replacement ?: ""
         s.issues[index].replacement = word
         fix(listOf(index))
+    }
+
+    // alex: vrati original (pogresno izabrana ispravka) -> rec opet crvena
+    private fun revert(index: Int) {
+        val s = state as? UiState.Result ?: return
+        fixed = fixed - index
+        selected = -1
+        applyToField(s.segments, fixed, s.issues)
     }
 
     // druge reci koje je swipe ponudio za tu rec (samo jedna rec), sa istim velikim pocetnim slovom
@@ -251,7 +262,13 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                 if (seg.issue < 0) {
                     withStyle(SpanStyle(color = onSurface)) { append(seg.text) }
                 } else if (seg.issue in fixed) {
-                    withStyle(SpanStyle(color = OkGreen)) { append(s.issues[seg.issue].replacement) }
+                    // alex: i ispravljena (zelena) rec se moze tapnuti - druga ispravka ili vrati original
+                    pushStringAnnotation("issue", seg.issue.toString())
+                    withStyle(SpanStyle(
+                        color = OkGreen,
+                        background = if (seg.issue == selected) OkGreen.copy(alpha = 0.25f) else Color.Transparent
+                    )) { append(s.issues[seg.issue].replacement) }
+                    pop()
                 } else {
                     pushStringAnnotation("issue", seg.issue.toString())
                     withStyle(SpanStyle(
@@ -286,7 +303,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
         }
 
         val sel = selected
-        if (sel >= 0 && sel < s.issues.size && sel !in fixed) {
+        if (sel >= 0 && sel < s.issues.size) {
             val iss = s.issues[sel]
             // alex: kartica se vidi cela (do 300dp, preko toga skrol); tekst iznad se smanjuje
             Column(
@@ -302,12 +319,18 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                     Text(iss.explanation, style = MaterialTheme.typography.bodyMedium)
                 }
                 val orig = iss.original ?: ""
-                val aiOpts = (listOf(iss.replacement ?: "") + (iss.alternatives ?: emptyList()))
-                    .map { it.trim() }.filter { it.isNotEmpty() && it != orig }.distinct().take(3)
+                val isFixed = sel in fixed
+                val current = if (isFixed) (iss.replacement ?: "") else ""
+                val aiOpts = (listOf(firstRepl[sel] ?: iss.replacement ?: "") + (iss.alternatives ?: emptyList()))
+                    .map { it.trim() }.filter { it.isNotEmpty() && it != orig && it != current }.distinct().take(3)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     aiOpts.forEachIndexed { i, w ->
-                        if (i == 0) Button(shape = RoundedCornerShape(9.dp), onClick = { choose(sel, w) }) { Text(w) }
+                        if (i == 0 && !isFixed) Button(shape = RoundedCornerShape(9.dp), onClick = { choose(sel, w) }) { Text(w) }
                         else FilledTonalButton(shape = RoundedCornerShape(9.dp), onClick = { choose(sel, w) }) { Text(w) }
+                    }
+                    // vec ispravljeno: vrati kako je bilo napisano (rec opet crvena)
+                    if (isFixed && orig.isNotEmpty()) {
+                        OutlinedButton(shape = RoundedCornerShape(9.dp), onClick = { revert(sel) }) { Text(orig) }
                     }
                 }
                 // alex: "From swipe" izbaceno (korisnik: uglavnom bez smisla); AI ih vec dobija u <swipe_alternatives>
