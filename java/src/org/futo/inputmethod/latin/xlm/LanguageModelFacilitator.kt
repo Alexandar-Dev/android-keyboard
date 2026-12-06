@@ -156,6 +156,7 @@ private const val SWIPE_LM_SPAN_NATS = 10.0f  // razlika log-verovatnoce koja da
 private const val SWIPE_SCORE_SPAN = 4000f    // razlika skora dekodera koja daje ocenu putanje 0 (najbolji = 1)
 // alex: reci koje predvidi transformer, a odgovaraju putanji swipe-a
 private const val SWIPE_PREDICTED_MAX = 4
+private const val SWIPE_COMMON_MAX = 2        // alex: najvise toliko cestih reci (CommonSwipeWords) po swipe-u
 private const val SWIPE_PREDICTED_FIT = 0.8f  // ocena swipe-a za takvu rec (najbolji swipe kandidat = 1.0)
 private const val SWIPE_FIT_START = 1.1f      // udaljenost u sirinama tastera: pocetak putanje do prvog slova
 private const val SWIPE_FIT_END = 0.8f        // kraj putanje do poslednjeg slova (strozije: je/jer)
@@ -745,6 +746,29 @@ public class LanguageModelFacilitator(
             if(swipeDebug != null) why.add("$w:$r")
         }
         if(swipeDebug != null) dbg("transformer predvidja: " + why.joinToString(" "))
+
+        // alex: ceste srpske reci koje odgovaraju putanji (dekoder ih ponekad ne ponudi: "treba" kad potez krene od z)
+        if(org.futo.inputmethod.latin.uix.alex.CommonSwipeWords.enabled(context)) {
+            val added = ArrayList<String>()
+            val start = floatArrayOf(path.xs[0].toFloat(), path.ys[0].toFloat())
+            val end = floatArrayOf(path.xs[path.n - 1].toFloat(), path.ys[path.n - 1].toFloat())
+            val kw = kb.mMostCommonKeyWidth.toFloat().coerceAtLeast(1f)
+            val kh = kb.mMostCommonKeyHeight.toFloat().coerceAtLeast(1f)
+            fun near(c: FloatArray?, pt: FloatArray, lim: Float): Boolean {
+                c ?: return false
+                val dx = (pt[0] - c[0]) / kw; val dy = (pt[1] - c[1]) / kh
+                return dx * dx + dy * dy <= lim * lim
+            }
+            for(w in org.futo.inputmethod.latin.uix.alex.CommonSwipeWords.words(context)) {
+                if(added.size >= SWIPE_COMMON_MAX) break
+                // brza provera: prvo i poslednje slovo blizu pocetka i kraja putanje
+                if(!near(keyCenter(kb, w.codePointAt(0)), start, SWIPE_FIT_START)) continue
+                if(!near(keyCenter(kb, w.codePointBefore(w.length)), end, SWIPE_FIT_END)) continue
+                if(w in have || ok.any { it.lowercase() == w }) continue
+                if(fitReason(kb, w, path) == null) { ok.add(w); added.add(w) }
+            }
+            if(swipeDebug != null && added.isNotEmpty()) dbg("ceste reci: " + added.joinToString(" "))
+        }
 
         // alex: AI tema - reci teme koje odgovaraju putanji ulaze medju kandidate (najvise 3)
         val topic = if(AiTopic.strength(context) > 0f) AiTopic.current() else emptyList()

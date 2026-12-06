@@ -304,6 +304,12 @@ val SwipeMenu = UserSettingsMenu(
         },
         UserSetting(name = R.string.alex_swipe_lm_weight) { org.futo.inputmethod.latin.uix.alex.SwipeTransformerWeightSetting() },
         UserSetting(name = R.string.alex_swipe_candidates) { org.futo.inputmethod.latin.uix.alex.SwipeCandidatesSliderSetting() },
+        // alex: ceste reci koje odgovaraju putanji
+        userSettingToggleDataStore(
+            title = R.string.alex_swipe_common_words,
+            subtitle = R.string.alex_swipe_common_words_subtitle,
+            setting = org.futo.inputmethod.latin.uix.alex.SwipeCommonWordsSetting
+        ),
         UserSetting(name = R.string.alex_next_word_row) { org.futo.inputmethod.latin.uix.alex.SwipeLineSettings() },
 
         userSettingDecorationOnly {
