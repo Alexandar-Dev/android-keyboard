@@ -112,4 +112,5 @@
     <string name="alex_incognito_off">Inkognito isključen</string>
     <string name="alex_incognito_app">Inkognito (iz aplikacije): bez učenja, bez loga, AI isključen</string>
     <string name="alex_incognito_ai_off">Inkognito je uključen: AI je isključen.</string>
+    <string name="alex_ai_back">Nazad</string>
 </resources>

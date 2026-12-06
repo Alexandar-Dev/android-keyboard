@@ -210,6 +210,10 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
     @Composable
     override fun windowName(): String = stringResource(R.string.ai_check_title)
 
+    // alex: bez strelice gore kad ima rezultat - zatvara se dugmetom Back u kutiji (greska/ucitavanje: strelica ostaje)
+    override val showCloseButton: Boolean
+        get() = state !is UiState.Result
+
     @Composable
     override fun WindowContents(keyboardShown: Boolean) {
         Column(
@@ -281,83 +285,95 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
             }
         }
 
-        Box(
+        // alex: sve u jednoj sivoj kutiji - recenica, predlozi za izabranu rec, pa Fix all / Back (kompaktno)
+        val small = androidx.compose.foundation.layout.PaddingValues(horizontal = 9.dp, vertical = 0.dp)
+        val btnH = 32.dp
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = true)
-                .heightIn(min = 64.dp) // alex: tekst se uvek vidi bar jedan-dva reda
                 .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(9.dp))
                 .padding(12.dp)
-                .verticalScroll(rememberScrollState())
         ) {
-            @Suppress("DEPRECATION")
-            ClickableText(
-                text = annotated,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
-                onClick = { offset ->
-                    annotated.getStringAnnotations("issue", offset, offset).firstOrNull()?.let {
-                        selected = it.item.toInt()
-                    }
-                }
-            )
-        }
-
-        val sel = selected
-        if (sel >= 0 && sel < s.issues.size) {
-            val iss = s.issues[sel]
-            // alex: kartica se vidi cela (do 300dp, preko toga skrol); tekst iznad se smanjuje
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 220.dp)
-                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(9.dp))
+                    .weight(1f, fill = false)
+                    .heightIn(min = 52.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                @Suppress("DEPRECATION")
+                ClickableText(
+                    text = annotated,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
+                    onClick = { offset ->
+                        annotated.getStringAnnotations("issue", offset, offset).firstOrNull()?.let {
+                            val i = it.item.toInt()
+                            selected = if (selected == i) -1 else i // ponovni tap na istu rec zatvara predloge
+                        }
+                    }
+                )
+            }
+
+            val sel = selected
+            if (sel >= 0 && sel < s.issues.size) {
+                val iss = s.issues[sel]
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                Spacer(Modifier.height(8.dp))
                 if (!iss.explanation.isNullOrBlank()) {
-                    Text(iss.explanation, style = MaterialTheme.typography.bodyMedium)
+                    Text(iss.explanation, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(6.dp))
                 }
                 val orig = iss.original ?: ""
                 val isFixed = sel in fixed
                 val current = if (isFixed) (iss.replacement ?: "") else ""
                 val aiOpts = (listOf(firstRepl[sel] ?: iss.replacement ?: "") + (iss.alternatives ?: emptyList()))
                     .map { it.trim() }.filter { it.isNotEmpty() && it != orig && it != current }.distinct().take(3)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     aiOpts.forEachIndexed { i, w ->
-                        if (i == 0 && !isFixed) Button(shape = RoundedCornerShape(9.dp), onClick = { choose(sel, w) }) { Text(w) }
-                        else FilledTonalButton(shape = RoundedCornerShape(9.dp), onClick = { choose(sel, w) }) { Text(w) }
+                        if (i == 0 && !isFixed) Button(shape = RoundedCornerShape(9.dp), contentPadding = small,
+                            modifier = Modifier.height(btnH), onClick = { choose(sel, w) }) { Text(w) }
+                        else FilledTonalButton(shape = RoundedCornerShape(9.dp), contentPadding = small,
+                            modifier = Modifier.height(btnH), onClick = { choose(sel, w) }) { Text(w) }
                     }
                     // vec ispravljeno: vrati kako je bilo napisano (rec opet crvena)
                     if (isFixed && orig.isNotEmpty()) {
-                        OutlinedButton(shape = RoundedCornerShape(9.dp), onClick = { revert(sel) }) { Text(orig) }
+                        OutlinedButton(shape = RoundedCornerShape(9.dp), contentPadding = small,
+                            modifier = Modifier.height(btnH), onClick = { revert(sel) }) { Text(orig) }
                     }
                 }
-                // alex: "From swipe" izbaceno (korisnik: uglavnom bez smisla); AI ih vec dobija u <swipe_alternatives>
-                // alex: strelica nazad - samo zatvori predloge, rec ostaje crvena (nije promenjena)
-                OutlinedButton(shape = RoundedCornerShape(9.dp), onClick = { selected = -1 }) {
+            }
+
+            Spacer(Modifier.height(22.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    shape = RoundedCornerShape(9.dp),
+                    contentPadding = small,
+                    onClick = { fix(s.issues.indices.toList()) },
+                    enabled = left > 0,
+                    modifier = Modifier.weight(1f).height(btnH)
+                ) {
+                    androidx.compose.material3.Icon(
+                        painter = androidx.compose.ui.res.painterResource(R.drawable.alex_check_all),
+                        contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.size(6.dp))
+                    Text(stringResource(R.string.ai_check_fix_all))
+                }
+                FilledTonalButton(
+                    shape = RoundedCornerShape(9.dp),
+                    contentPadding = small,
+                    onClick = { manager.closeActionWindow() },
+                    modifier = Modifier.weight(1f).height(btnH)
+                ) {
                     androidx.compose.material3.Icon(
                         painter = androidx.compose.ui.res.painterResource(R.drawable.arrow_left),
-                        contentDescription = stringResource(R.string.ai_check_ignore),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
+                        contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.size(6.dp))
+                    Text(stringResource(R.string.alex_ai_back))
                 }
             }
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(
-                shape = RoundedCornerShape(9.dp),
-                onClick = { fix(s.issues.indices.toList()) },
-                enabled = left > 0,
-                modifier = Modifier.weight(1f)
-            ) { Text(stringResource(R.string.ai_check_fix_all)) }
-            FilledTonalButton(
-                shape = RoundedCornerShape(9.dp),
-                onClick = { manager.closeActionWindow() },
-                modifier = Modifier.weight(1f)
-            ) { Text(stringResource(R.string.ai_check_done)) }
         }
     }
 }
