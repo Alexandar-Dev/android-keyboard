@@ -145,7 +145,18 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
         fixed = setOf(); selected = -1; firstRepl.clear()
         manager.getLifecycleScope().launch {
             state = try {
+                val t0 = System.currentTimeMillis()
                 val result = withContext(Dispatchers.IO) { AiCheckClient.check(key, model, text) }
+                // alex: AI provera u typing log - tekst, sta je model oznacio i ponudio (za analizu)
+                try {
+                    val ms = System.currentTimeMillis() - t0
+                    val iss = result.issues.joinToString(" | ") { i ->
+                        "${i.original} -> ${i.replacement}" + (if (i.alternatives.isNullOrEmpty()) "" else " (${i.alternatives.joinToString(", ")})")
+                    }
+                    org.futo.inputmethod.latin.uix.alex.SwipeLog.event(ctx.applicationContext, true,
+                        "ai provera: $model ${ms} ms | tekst [${text.takeLast(300).replace('\n', '/')}] | " +
+                            (if (iss.isEmpty()) "bez gresaka" else iss))
+                } catch (_: Exception) {}
                 val (segs, found) = buildSegments(text, result.issues)
                 UiState.Result(segs, found)
             } catch (e: AiCheckClient.AiCheckException) {
