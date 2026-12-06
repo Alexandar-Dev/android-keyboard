@@ -156,6 +156,10 @@ private const val SWIPE_LM_SPAN_NATS = 10.0f  // razlika log-verovatnoce koja da
 private const val SWIPE_SCORE_SPAN = 4000f    // razlika skora dekodera koja daje ocenu putanje 0 (najbolji = 1)
 // alex: reci koje predvidi transformer, a odgovaraju putanji swipe-a
 private const val SWIPE_PREDICTED_MAX = 4
+// alex: obicne reci od 2 slova (spasavanje kratkog swipe-a koji je dao cudnu rec)
+private val SHORT_OK = listOf("da", "je", "se", "to", "na", "ne", "mi", "ti", "ja", "sa", "su", "si", "ni", "me", "te",
+    "li", "od", "do", "za", "iz", "bi", "ga", "ok", "on", "ih", "ju", "tu", "vi", "mu", "im", "pa", "po", "ko", "ce",
+    "će", "ću", "ta", "ka", "uz", "tv", "ej", "oh", "aj", "ma", "mo", "tj", "is", "in", "of", "or", "us", "it")
 private const val SWIPE_PREDICTED_FIT = 0.8f  // ocena swipe-a za takvu rec (najbolji swipe kandidat = 1.0)
 private const val SWIPE_FIT_START = 1.1f      // udaljenost u sirinama tastera: pocetak putanje do prvog slova
 private const val SWIPE_FIT_END = 0.8f        // kraj putanje do poslednjeg slova (strozije: je/jer)
@@ -515,6 +519,26 @@ public class LanguageModelFacilitator(
         val path = currentSwipePath()
         if(path == null) dbg("putanja: nema (ubacivanje predvidjenih reci iskljuceno)")
         else if(swipeDebug != null) dbg("putanja: ${path.n} tacaka, od ${keyNear(path, 0)} do ${keyNear(path, path.n - 1)}")
+        // alex: cela putanja (za simulaciju na racunaru): tacke u jedinicama tastera, svaka ~3. tacka;
+        // raspored tastera samo kad se promeni
+        if(path != null && swipeDebug != null) try {
+            val kb = keyboardSwitcher.keyboard
+            if(kb != null) {
+                val kw = kb.mMostCommonKeyWidth.toFloat().coerceAtLeast(1f)
+                val kh = kb.mMostCommonKeyHeight.toFloat().coerceAtLeast(1f)
+                val layout = kb.sortedKeys.filter { it.code > 0 && Character.isLetter(it.code) }.joinToString(" ") {
+                    String(Character.toChars(it.code)) + "=%.2f,%.2f".format(java.util.Locale.US,
+                        (it.x + it.width / 2f) / kw, (it.y + it.height / 2f) / kh)
+                }
+                if(layout != lastLoggedLayout) { dbg("tastatura: $layout"); lastLoggedLayout = layout }
+                val step = if(path.n > 60) 3 else 1
+                val sb = StringBuilder("tacke:")
+                val idx = (0 until path.n step step).toMutableList()
+                if(idx.last() != path.n - 1) idx.add(path.n - 1) // poslednja tacka uvek
+                for(j in idx) sb.append(" %.2f,%.2f".format(java.util.Locale.US, path.xs[j] / kw, path.ys[j] / kh))
+                dbg(sb.toString())
+            }
+        } catch(e: Exception) { if(e is CancellationException) throw e }
         val lm = try { prepareLanguageModel() } catch(e: ModelLoadingException) { null }
         if(lm == null) { dbg("preskoceno: transformer model nije ucitan"); return null }
 
@@ -536,12 +560,32 @@ public class LanguageModelFacilitator(
         }
 
         // alex: reci koje transformer ocekuje, a putanja im odgovara, dodaju se medju kandidate
-        val extra = if(path == null) emptyList() else try {
+        val extra0 = if(path == null) emptyList() else try {
             predictedSwipeWords(lm, ngramContext, path, top0.map { it.mWord.lowercase() }.toSet())
         } catch(e: Exception) {
             if(e is CancellationException) throw e
             Log.e(TAG, "predicted swipe words failed", e)
             emptyList()
+        }
+        // alex: kratka rec - dekoder je dao cudnu rec od 2 slova (eu, ei, kw...) jer je potez pomeren za taster
+        // (ti -> od r do o). Tada ubaci obicne reci od 2 slova ciji su pocetak i kraj na susednim tasterima.
+        // Samo kad prva rec dekodera NIJE obicna, pa tacne kratke reci (da/sa, je, to...) ostaju netaknute.
+        val extra = try {
+            val f0 = top0.first().mWord
+            if(path == null || f0.length != 2 || f0.lowercase() in SHORT_OK) extra0 else {
+                val kb = keyboardSwitcher.keyboard
+                val have = (top0.map { it.mWord.lowercase() } + extra0.map { it.lowercase() }).toHashSet()
+                val add = ArrayList<String>()
+                if(kb != null) for(w in SHORT_OK) {
+                    if(w in have || add.size >= 3) continue
+                    if(shortFits(kb, w, path)) add.add(if(f0[0].isUpperCase()) w.replaceFirstChar { it.uppercaseChar() } else w)
+                }
+                if(add.isNotEmpty()) dbg("kratke reci: " + add.joinToString(" "))
+                extra0 + add
+            }
+        } catch(e: Exception) {
+            if(e is CancellationException) throw e
+            extra0
         }
         val first = top0.first()
         val sMax0 = top0.maxOf { it.mScore }
@@ -725,6 +769,7 @@ public class LanguageModelFacilitator(
     // (pocetak, kraj i sva slova redom blizu putanje). Tako swipe nadje "što" i kad krene sa "p".
     // reci teme ubacene uz blazu proveru putanje (dobijaju nizu ocenu putanje)
     @Volatile private var topicInserted: Set<String> = emptySet()
+    @Volatile private var lastLoggedLayout: String? = null // alex: raspored tastera vec upisan u log
 
     private suspend fun predictedSwipeWords(
         lm: LanguageModel, ngram: NgramContext, path: SwipePath, have: Set<String>
@@ -795,6 +840,19 @@ public class LanguageModelFacilitator(
     }
 
     private fun fitsSwipePath(kb: Keyboard, word: String, p: SwipePath): Boolean = fitReason(kb, word, p) == null
+
+    // alex: rec od 2 slova: prvo slovo blizu pocetka poteza, drugo blizu kraja (do ~1 taster)
+    private fun shortFits(kb: Keyboard, w: String, p: SwipePath): Boolean {
+        val kw = kb.mMostCommonKeyWidth.toFloat().coerceAtLeast(1f)
+        val kh = kb.mMostCommonKeyHeight.toFloat().coerceAtLeast(1f)
+        val a = keyCenter(kb, w.codePointAt(0)) ?: return false
+        val b = keyCenter(kb, w.codePointBefore(w.length)) ?: return false
+        fun d(j: Int, c: FloatArray): Float {
+            val dx = (p.xs[j] - c[0]) / kw; val dy = (p.ys[j] - c[1]) / kh
+            return kotlin.math.sqrt(dx * dx + dy * dy)
+        }
+        return d(0, a) <= 1.15f && d(p.n - 1, b) <= 1.15f
+    }
 
     // null = rec odgovara putanji; inace razlog odbijanja (za log)
     private fun fitReason(kb: Keyboard, word: String, p: SwipePath, loose: Float = 1f): String? {
