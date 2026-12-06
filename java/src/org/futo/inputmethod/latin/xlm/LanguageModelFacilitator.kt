@@ -156,6 +156,7 @@ private const val SWIPE_LM_SPAN_NATS = 10.0f  // razlika log-verovatnoce koja da
 private const val SWIPE_SCORE_SPAN = 4000f    // razlika skora dekodera koja daje ocenu putanje 0 (najbolji = 1)
 // alex: reci koje predvidi transformer, a odgovaraju putanji swipe-a
 private const val SWIPE_PREDICTED_MAX = 4
+private const val SWIPE_SKIP_SECOND_FIT = 0.3f // alex: druga rec dekodera ispod ovoga -> transformer se preskace
 // alex: obicne reci od 2 slova (spasavanje kratkog swipe-a koji je dao cudnu rec)
 private val SHORT_OK = listOf("da", "je", "se", "to", "na", "ne", "mi", "ti", "ja", "sa", "su", "si", "ni", "me", "te",
     "li", "od", "do", "za", "iz", "bi", "ga", "ok", "on", "ih", "ju", "tu", "vi", "mu", "im", "pa", "po", "ko", "ce",
@@ -557,6 +558,23 @@ public class LanguageModelFacilitator(
         if(swipeDebug != null) {
             dbg("kontekst: [${ngramContext.extractPrevWordsContext()}]")
             dbg("dekoder: " + list.take(16).joinToString(" ") { "${it.mWord}(${it.mScore})" })
+        }
+
+        // alex: dekoder siguran (druga rec daleko po putanji) -> bez transformera, rec se pojavi brze.
+        // Na 9.201 swipe-ova iz logova: preskace se ~21%, tacnost -0,16% (15 swipe-ova). Ispravka oblika prethodne reci ostaje.
+        if(top0.size >= 2) {
+            val sTop = top0.maxOf { it.mScore }
+            val second = top0.drop(1).maxOf { (1f - (sTop - it.mScore) / SWIPE_SCORE_SPAN).coerceIn(0f, 1f) }
+            if(second < SWIPE_SKIP_SECOND_FIT) {
+                dbg("preskoceno: dekoder siguran (druga rec putanja %.2f)".format(second))
+                try {
+                    scheduleFormFix(lm, ngramContext.fullContext, top0.first().mWord, lastSwipeForms)
+                } catch(e: Exception) {
+                    if(e is CancellationException) throw e
+                }
+                lastSwipeForms = top0.map { it.mWord to (1f - (sTop - it.mScore) / SWIPE_SCORE_SPAN).coerceIn(0f, 1f) }
+                return null
+            }
         }
 
         // alex: reci koje transformer ocekuje, a putanja im odgovara, dodaju se medju kandidate
