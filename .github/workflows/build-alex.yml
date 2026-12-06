@@ -62,8 +62,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # alex: beleske = naslovi commit-a od prethodnog release-a
+          git fetch --tags --force -q || true
+          PREV=$(gh release list --limit 1 --json tagName -q '.[0].tagName' 2>/dev/null || true)
+          {
+            echo "Izmene:"
+            if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then
+              git log --no-merges --format='- %s' "$PREV..HEAD"
+            else
+              git log --no-merges -10 --format='- %s'
+            fi
+            echo
+            echo "Licni build FUTO tastature. FUTO Source First License, nekomercijalno."
+          } > notes.md
+          cat notes.md
           gh release create "futo-alex-${{ github.run_number }}" out/*.apk \
             --target "${{ github.sha }}" \
             --title "FUTO alex ${{ github.run_number }}" \
-            --notes "Licni build FUTO tastature (izmenjen: swipe kandidate rangira transformer). FUTO Source First License, nekomercijalno." \
+            --notes-file notes.md \
             --prerelease
