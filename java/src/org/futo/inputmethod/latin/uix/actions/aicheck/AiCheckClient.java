@@ -79,6 +79,8 @@ public final class AiCheckClient {
         + "What is NOT a mistake (leave it):\n"
         + "- The user's style, slang, English words, word choice and casual short phrasing that makes sense.\n"
         + "- Missing commas, capital letters or a final period in a chat message.\n"
+        + "- A word the user talks about, without quotes (\"Opet izleti žena umesto treba\": \"žena\" and \"treba\" "
+        + "are the words being discussed, leave both as they are).\n"
         + "- Correct ekavian Serbian. Never suggest Croatian words or ijekavian forms.\n"
         + "Do not rewrite sentences or suggest nicer wording.\n"
         + "\n"
