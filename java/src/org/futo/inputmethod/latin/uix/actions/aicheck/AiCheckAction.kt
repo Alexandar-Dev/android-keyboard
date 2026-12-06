@@ -331,7 +331,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                 val isFixed = sel in fixed
                 val current = if (isFixed) (iss.replacement ?: "") else ""
                 val aiOpts = (listOf(firstRepl[sel] ?: iss.replacement ?: "") + (iss.alternatives ?: emptyList()))
-                    .map { it.trim() }.filter { it.isNotEmpty() && it != orig && it != current }.distinct().take(3)
+                    .map { it.trim() }.filter { it.isNotEmpty() && it != orig && it != current }.distinct().take(5)
                 // jedan red; ako ih ima vise, povlaci se levo-desno
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
