@@ -292,16 +292,14 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f, fill = false) // kutija koliko treba sadrzaju (bez praznog dela ispod dugmadi)
+                .weight(1f, fill = true) // siva kutija do dna prozora, dugmad na dnu kutije
                 .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(9.dp))
                 .padding(12.dp)
         ) {
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .heightIn(min = 52.dp)
-                    .verticalScroll(rememberScrollState())
             ) {
                 @Suppress("DEPRECATION")
                 ClickableText(
@@ -350,6 +348,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                     }
                 }
             }
+            } // kraj skrol kolone
 
             Spacer(Modifier.height(22.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
