@@ -27,6 +27,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -331,7 +332,11 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                 val current = if (isFixed) (iss.replacement ?: "") else ""
                 val aiOpts = (listOf(firstRepl[sel] ?: iss.replacement ?: "") + (iss.alternatives ?: emptyList()))
                     .map { it.trim() }.filter { it.isNotEmpty() && it != orig && it != current }.distinct().take(3)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // jedan red; ako ih ima vise, povlaci se levo-desno
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                ) {
                     aiOpts.forEachIndexed { i, w ->
                         if (i == 0 && !isFixed) Button(shape = RoundedCornerShape(9.dp), contentPadding = small,
                             modifier = Modifier.height(btnH), onClick = { choose(sel, w) }) { Text(w) }
