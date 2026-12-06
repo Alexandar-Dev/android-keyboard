@@ -292,7 +292,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f, fill = true)
+                .weight(1f, fill = false) // kutija koliko treba sadrzaju (bez praznog dela ispod dugmadi)
                 .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(9.dp))
                 .padding(12.dp)
         ) {
