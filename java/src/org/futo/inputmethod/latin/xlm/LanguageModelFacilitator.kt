@@ -519,6 +519,26 @@ public class LanguageModelFacilitator(
         val path = currentSwipePath()
         if(path == null) dbg("putanja: nema (ubacivanje predvidjenih reci iskljuceno)")
         else if(swipeDebug != null) dbg("putanja: ${path.n} tacaka, od ${keyNear(path, 0)} do ${keyNear(path, path.n - 1)}")
+        // alex: cela putanja (za simulaciju na racunaru): tacke u jedinicama tastera, svaka ~3. tacka;
+        // raspored tastera samo kad se promeni
+        if(path != null && swipeDebug != null) try {
+            val kb = keyboardSwitcher.keyboard
+            if(kb != null) {
+                val kw = kb.mMostCommonKeyWidth.toFloat().coerceAtLeast(1f)
+                val kh = kb.mMostCommonKeyHeight.toFloat().coerceAtLeast(1f)
+                val layout = kb.sortedKeys.filter { it.code > 0 && Character.isLetter(it.code) }.joinToString(" ") {
+                    String(Character.toChars(it.code)) + "=%.2f,%.2f".format(java.util.Locale.US,
+                        (it.x + it.width / 2f) / kw, (it.y + it.height / 2f) / kh)
+                }
+                if(layout != lastLoggedLayout) { dbg("tastatura: $layout"); lastLoggedLayout = layout }
+                val step = if(path.n > 60) 3 else 1
+                val sb = StringBuilder("tacke:")
+                val idx = (0 until path.n step step).toMutableList()
+                if(idx.last() != path.n - 1) idx.add(path.n - 1) // poslednja tacka uvek
+                for(j in idx) sb.append(" %.2f,%.2f".format(java.util.Locale.US, path.xs[j] / kw, path.ys[j] / kh))
+                dbg(sb.toString())
+            }
+        } catch(e: Exception) { if(e is CancellationException) throw e }
         val lm = try { prepareLanguageModel() } catch(e: ModelLoadingException) { null }
         if(lm == null) { dbg("preskoceno: transformer model nije ucitan"); return null }
 
@@ -749,6 +769,7 @@ public class LanguageModelFacilitator(
     // (pocetak, kraj i sva slova redom blizu putanje). Tako swipe nadje "što" i kad krene sa "p".
     // reci teme ubacene uz blazu proveru putanje (dobijaju nizu ocenu putanje)
     @Volatile private var topicInserted: Set<String> = emptySet()
+    @Volatile private var lastLoggedLayout: String? = null // alex: raspored tastera vec upisan u log
 
     private suspend fun predictedSwipeWords(
         lm: LanguageModel, ngram: NgramContext, path: SwipePath, have: Set<String>
