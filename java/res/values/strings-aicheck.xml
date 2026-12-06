@@ -112,6 +112,4 @@
     <string name="alex_incognito_app">Incognito (from app): no learning, no log, AI off</string>
     <string name="alex_incognito_ai_off">Incognito is on: AI is off.</string>
     <string name="alex_ai_back">Back</string>
-    <string name="alex_swipe_common_words">Common words in swipe</string>
-    <string name="alex_swipe_common_words_subtitle">Also checks the 3,000 most common Serbian words that fit the swipe path, so a common word the decoder missed (e.g. "treba" when the swipe starts on Z) gets a chance. The transformer picks by meaning.</string>
 </resources>

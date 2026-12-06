@@ -156,9 +156,6 @@ private const val SWIPE_LM_SPAN_NATS = 10.0f  // razlika log-verovatnoce koja da
 private const val SWIPE_SCORE_SPAN = 4000f    // razlika skora dekodera koja daje ocenu putanje 0 (najbolji = 1)
 // alex: reci koje predvidi transformer, a odgovaraju putanji swipe-a
 private const val SWIPE_PREDICTED_MAX = 4
-private const val SWIPE_COMMON_MAX = 2        // alex: najvise toliko cestih reci (CommonSwipeWords) po swipe-u
-private const val SWIPE_COMMON_FIT = 0.6f     // ... sa nizom ocenom putanje (transformer mora biti sigurniji)
-private const val SWIPE_COMMON_MIN_LEN = 4    // ... i bar 4 slova (kratke "nam/sam" kradu duge reci: bagrem -> nam)
 private const val SWIPE_PREDICTED_FIT = 0.8f  // ocena swipe-a za takvu rec (najbolji swipe kandidat = 1.0)
 private const val SWIPE_FIT_START = 1.1f      // udaljenost u sirinama tastera: pocetak putanje do prvog slova
 private const val SWIPE_FIT_END = 0.8f        // kraj putanje do poslednjeg slova (strozije: je/jer)
@@ -606,7 +603,7 @@ public class LanguageModelFacilitator(
         val reranked = top.mapIndexed { i, w ->
             // alex: po stvarnoj razlici od najboljeg (ranije min-max, pa je poslednji uvek dobijao 0)
             val d = if(w.mWord in diaFit) diaFit.getValue(w.mWord)
-                    else if(i >= top0.size) (if(w.mWord in topicInserted) SWIPE_TOPIC_FIT else if(w.mWord in commonInserted) SWIPE_COMMON_FIT else SWIPE_PREDICTED_FIT)
+                    else if(i >= top0.size) (if(w.mWord in topicInserted) SWIPE_TOPIC_FIT else SWIPE_PREDICTED_FIT)
                     else (1f - (sMax - w.mScore) / SWIPE_SCORE_SPAN).coerceIn(0f, 1f)
             val l = ((lp[i] - lpMax) / SWIPE_LM_SPAN_NATS).coerceAtLeast(-1.0f)
             // alex: AI tema - rec iz teme dobija dodatak
@@ -728,7 +725,6 @@ public class LanguageModelFacilitator(
     // (pocetak, kraj i sva slova redom blizu putanje). Tako swipe nadje "što" i kad krene sa "p".
     // reci teme ubacene uz blazu proveru putanje (dobijaju nizu ocenu putanje)
     @Volatile private var topicInserted: Set<String> = emptySet()
-    @Volatile private var commonInserted: Set<String> = emptySet()
 
     private suspend fun predictedSwipeWords(
         lm: LanguageModel, ngram: NgramContext, path: SwipePath, have: Set<String>
@@ -749,33 +745,6 @@ public class LanguageModelFacilitator(
             if(swipeDebug != null) why.add("$w:$r")
         }
         if(swipeDebug != null) dbg("transformer predvidja: " + why.joinToString(" "))
-
-        // alex: ceste srpske reci koje odgovaraju putanji (dekoder ih ponekad ne ponudi: "treba" kad potez krene od z)
-        commonInserted = emptySet()
-        if(org.futo.inputmethod.latin.uix.alex.CommonSwipeWords.enabled(context)) {
-            val added = ArrayList<String>()
-            val start = floatArrayOf(path.xs[0].toFloat(), path.ys[0].toFloat())
-            val end = floatArrayOf(path.xs[path.n - 1].toFloat(), path.ys[path.n - 1].toFloat())
-            val kw = kb.mMostCommonKeyWidth.toFloat().coerceAtLeast(1f)
-            val kh = kb.mMostCommonKeyHeight.toFloat().coerceAtLeast(1f)
-            fun near(c: FloatArray?, pt: FloatArray, lim: Float): Boolean {
-                c ?: return false
-                val dx = (pt[0] - c[0]) / kw; val dy = (pt[1] - c[1]) / kh
-                return dx * dx + dy * dy <= lim * lim
-            }
-            for(w in org.futo.inputmethod.latin.uix.alex.CommonSwipeWords.words(context)) {
-                if(added.size >= SWIPE_COMMON_MAX) break
-                // brza provera: prvo i poslednje slovo blizu pocetka i kraja putanje
-                if(!near(keyCenter(kb, w.codePointAt(0)), start, SWIPE_FIT_START)) continue
-                if(!near(keyCenter(kb, w.codePointBefore(w.length)), end, SWIPE_FIT_END)) continue
-                if(w in have || ok.any { it.lowercase() == w }) continue
-                if(w.length < SWIPE_COMMON_MIN_LEN) continue
-                // duzina putanje mora biti slicna duzini reci (ne 1.6x kao za predvidjanja transformera)
-                if(fitReason(kb, w, path) == null && pathLenRatio(kb, w, path) in 0.7f..1.4f) { ok.add(w); added.add(w) }
-            }
-            commonInserted = added.toSet()
-            if(swipeDebug != null && added.isNotEmpty()) dbg("ceste reci: " + added.joinToString(" "))
-        }
 
         // alex: AI tema - reci teme koje odgovaraju putanji ulaze medju kandidate (najvise 3)
         val topic = if(AiTopic.strength(context) > 0f) AiTopic.current() else emptyList()
@@ -826,33 +795,6 @@ public class LanguageModelFacilitator(
     }
 
     private fun fitsSwipePath(kb: Keyboard, word: String, p: SwipePath): Boolean = fitReason(kb, word, p) == null
-
-    // alex: odnos duzine stvarne putanje i idealne putanje reci (1.0 = iste)
-    private fun pathLenRatio(kb: Keyboard, word: String, p: SwipePath): Float {
-        val kw = kb.mMostCommonKeyWidth.toFloat().coerceAtLeast(1f)
-        val kh = kb.mMostCommonKeyHeight.toFloat().coerceAtLeast(1f)
-        val cs = ArrayList<FloatArray>()
-        var prev = -1
-        var i = 0
-        val s = word.lowercase()
-        while(i < s.length) {
-            val cp = s.codePointAt(i); i += Character.charCount(cp)
-            if(cp == prev) continue
-            prev = cp
-            cs.add(keyCenter(kb, cp) ?: return 99f)
-        }
-        var ideal = 0f
-        for(k in 1 until cs.size) {
-            val dx = (cs[k][0] - cs[k - 1][0]) / kw; val dy = (cs[k][1] - cs[k - 1][1]) / kh
-            ideal += kotlin.math.sqrt(dx * dx + dy * dy)
-        }
-        var real = 0f
-        for(j in 1 until p.n) {
-            val dx = (p.xs[j] - p.xs[j - 1]) / kw; val dy = (p.ys[j] - p.ys[j - 1]) / kh
-            real += kotlin.math.sqrt(dx * dx + dy * dy)
-        }
-        return if(ideal < 0.5f) 99f else real / ideal
-    }
 
     // null = rec odgovara putanji; inace razlog odbijanja (za log)
     private fun fitReason(kb: Keyboard, word: String, p: SwipePath, loose: Float = 1f): String? {

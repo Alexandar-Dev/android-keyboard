@@ -113,6 +113,4 @@
     <string name="alex_incognito_app">Inkognito (iz aplikacije): bez učenja, bez loga, AI isključen</string>
     <string name="alex_incognito_ai_off">Inkognito je uključen: AI je isključen.</string>
     <string name="alex_ai_back">Nazad</string>
-    <string name="alex_swipe_common_words">Česte reči u swipe-u</string>
-    <string name="alex_swipe_common_words_subtitle">Proverava i 3.000 najčešćih srpskih reči koje odgovaraju putanji, pa i česta reč koju dekoder promaši (npr. „treba“ kad swipe krene od Z) dobije šansu. Transformer bira po smislu.</string>
 </resources>
