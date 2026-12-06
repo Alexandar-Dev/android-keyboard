@@ -84,6 +84,8 @@ private const val MAX_CHARS = 4000
 
 private val ErrRed = Color(0xFFFF6B6F)
 private val OkGreen = Color(0xFF5FD39C)
+private val PickBlue = Color(0xFF8DB2F9) // alex: izabrana rec koju AI nije oznacio
+private val WORD_RE = Regex("[\\p{L}\\d']+")
 
 // Deo teksta: obican tekst ili greska (sa indeksom u listi gresaka)
 private data class Segment(val text: String, val issue: Int = -1)
@@ -118,6 +120,8 @@ private sealed class UiState {
 private class AiCheckWindow(private val manager: KeyboardManagerForAction) : ActionWindow() {
     private var state by mutableStateOf<UiState>(UiState.Loading)
     private var fixed by mutableStateOf(setOf<Int>())
+    // alex: reci koje je korisnik sam tapnuo (AI ih nije oznacio) - nisu greske, Fix all ih ne dira
+    private var manual by mutableStateOf(setOf<Int>())
     private var selected by mutableStateOf(-1)
     // prvi AI predlog za svaku gresku (pre nego sto ga izbor promeni); mora pre init { start() }
     private val firstRepl = HashMap<Int, String>()
@@ -142,7 +146,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
         if (key.isBlank()) { state = UiState.NoKey; return }
         val model = ctx.getSetting(AiCheckModel)
         state = UiState.Loading
-        fixed = setOf(); selected = -1; firstRepl.clear()
+        fixed = setOf(); manual = setOf(); selected = -1; firstRepl.clear()
         manager.getLifecycleScope().launch {
             state = try {
                 val t0 = System.currentTimeMillis()
@@ -200,6 +204,40 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
         if (index !in firstRepl) firstRepl[index] = s.issues[index].replacement ?: ""
         s.issues[index].replacement = word
         fix(listOf(index))
+    }
+
+    // alex: tap na rec koju AI nije oznacio: predlozi iz swipe-a (druge reci za isti potez) i iz recnika (blizu po tasterima)
+    private fun pickWord(segI: Int, start: Int, end: Int) {
+        val s = state as? UiState.Result ?: return
+        val seg = s.segments.getOrNull(segI) ?: return
+        if (seg.issue >= 0 || end > seg.text.length || start >= end) return
+        val word = seg.text.substring(start, end)
+        val opts = localOptions(word)
+        val iss = AiCheckResult.Issue().apply {
+            original = word; replacement = opts.firstOrNull() ?: word; explanation = ""
+            alternatives = ArrayList(opts.drop(1))
+        }
+        val idx = s.issues.size
+        val segs = ArrayList<Segment>()
+        s.segments.forEachIndexed { i, g ->
+            if (i != segI) { segs.add(g); return@forEachIndexed }
+            if (start > 0) segs.add(Segment(g.text.substring(0, start)))
+            segs.add(Segment(word, idx))
+            if (end < g.text.length) segs.add(Segment(g.text.substring(end)))
+        }
+        manual = manual + idx
+        state = UiState.Result(segs, s.issues + iss)
+        selected = idx
+    }
+
+    private fun localOptions(word: String): List<String> {
+        val cap = word.first().isUpperCase()
+        val sw = try { org.futo.inputmethod.latin.uix.alex.SwipeAlternatives.altsFor(word) } catch (_: Exception) { emptyList() }
+        val dict = try { org.futo.inputmethod.latin.uix.alex.DictCandidates.nearWords(word) } catch (_: Exception) { emptyList() }
+        return (sw + dict)
+            .map { if (cap) it.replaceFirstChar { c -> c.uppercaseChar() } else it }
+            .filter { !it.equals(word, ignoreCase = true) }
+            .distinctBy { it.lowercase() }.take(6)
     }
 
     // alex: vrati original (pogresno izabrana ispravka) -> rec opet crvena
@@ -263,7 +301,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun ColumnScope.ResultView(s: UiState.Result) {
-        val left = s.issues.indices.count { it !in fixed }
+        val left = s.issues.indices.count { it !in fixed && it !in manual }
         Text(
             if (s.issues.isEmpty()) stringResource(R.string.ai_check_no_mistakes)
             else if (left == 0) stringResource(R.string.ai_check_all_fixed)
@@ -274,9 +312,25 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
 
         val onSurface = MaterialTheme.colorScheme.onSurface
         val annotated = buildAnnotatedString {
-            s.segments.forEach { seg ->
+            s.segments.forEachIndexed { segI, seg ->
                 if (seg.issue < 0) {
-                    withStyle(SpanStyle(color = onSurface)) { append(seg.text) }
+                    // alex: obicne reci se mogu tapnuti -> predlozi iz swipe-a i recnika
+                    var p = 0
+                    for (m in WORD_RE.findAll(seg.text)) {
+                        if (m.range.first > p) withStyle(SpanStyle(color = onSurface)) { append(seg.text.substring(p, m.range.first)) }
+                        pushStringAnnotation("word", "$segI:${m.range.first}:${m.range.last + 1}")
+                        withStyle(SpanStyle(color = onSurface)) { append(m.value) }
+                        pop()
+                        p = m.range.last + 1
+                    }
+                    if (p < seg.text.length) withStyle(SpanStyle(color = onSurface)) { append(seg.text.substring(p)) }
+                } else if (seg.issue in manual && seg.issue !in fixed) {
+                    pushStringAnnotation("issue", seg.issue.toString())
+                    withStyle(SpanStyle(
+                        color = onSurface,
+                        background = if (seg.issue == selected) PickBlue.copy(alpha = 0.25f) else Color.Transparent
+                    )) { append(seg.text) }
+                    pop()
                 } else if (seg.issue in fixed) {
                     // alex: i ispravljena (zelena) rec se moze tapnuti - druga ispravka ili vrati original
                     pushStringAnnotation("issue", seg.issue.toString())
@@ -317,9 +371,15 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                     text = annotated,
                     style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
                     onClick = { offset ->
-                        annotated.getStringAnnotations("issue", offset, offset).firstOrNull()?.let {
-                            val i = it.item.toInt()
+                        val hit = annotated.getStringAnnotations("issue", offset, offset).firstOrNull()
+                        if (hit != null) {
+                            val i = hit.item.toInt()
                             selected = if (selected == i) -1 else i // ponovni tap na istu rec zatvara predloge
+                        } else {
+                            annotated.getStringAnnotations("word", offset, offset).firstOrNull()?.let {
+                                val (a, b, c) = it.item.split(":").map { x -> x.toInt() }
+                                pickWord(a, b, c)
+                            }
                         }
                     }
                 )
@@ -341,13 +401,17 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                 val current = if (isFixed) (iss.replacement ?: "") else ""
                 val aiOpts = (listOf(firstRepl[sel] ?: iss.replacement ?: "") + (iss.alternatives ?: emptyList()))
                     .map { it.trim() }.filter { it.isNotEmpty() && it != orig && it != current }.distinct().take(5)
+                if (aiOpts.isEmpty() && !isFixed) {
+                    Text(stringResource(R.string.alex_ai_no_options), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 // jedan red; ako ih ima vise, povlaci se levo-desno
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
                 ) {
                     aiOpts.forEachIndexed { i, w ->
-                        if (i == 0 && !isFixed) Button(shape = RoundedCornerShape(9.dp), contentPadding = small,
+                        if (i == 0 && !isFixed && sel !in manual) Button(shape = RoundedCornerShape(9.dp), contentPadding = small,
                             modifier = Modifier.height(btnH), onClick = { choose(sel, w) }) { Text(w) }
                         else FilledTonalButton(shape = RoundedCornerShape(9.dp), contentPadding = small,
                             modifier = Modifier.height(btnH), onClick = { choose(sel, w) }) { Text(w) }
@@ -366,7 +430,7 @@ private class AiCheckWindow(private val manager: KeyboardManagerForAction) : Act
                 Button(
                     shape = RoundedCornerShape(9.dp),
                     contentPadding = small,
-                    onClick = { fix(s.issues.indices.toList()) },
+                    onClick = { fix(s.issues.indices.filter { it !in manual }) },
                     enabled = left > 0,
                     modifier = Modifier.weight(1f).height(btnH)
                 ) {

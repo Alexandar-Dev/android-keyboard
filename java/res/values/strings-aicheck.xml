@@ -112,4 +112,5 @@
     <string name="alex_incognito_app">Incognito (from app): no learning, no log, AI off</string>
     <string name="alex_incognito_ai_off">Incognito is on: AI is off.</string>
     <string name="alex_ai_back">Back</string>
+    <string name="alex_ai_no_options">No suggestions</string>
 </resources>

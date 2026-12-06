@@ -99,6 +99,10 @@ object DictCandidates {
             .map { if (cap) it.first.replaceFirstChar { ch -> ch.uppercaseChar() } else it.first }
     }
 
+    /** reci iz recnika blizu po tasterima za bilo koju rec (tap na rec u AI proveri) */
+    @JvmStatic
+    fun nearWords(word: String): List<String> = try { candidates(word) } catch (_: Exception) { emptyList() }
+
     /** redovi "rec: kand1, kand2" za reci iz teksta kojih nema u recniku, ili null */
     @JvmStatic
     fun hintsFor(text: String): String? {
