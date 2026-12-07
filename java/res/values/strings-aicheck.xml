@@ -113,4 +113,17 @@
     <string name="alex_incognito_ai_off">Incognito is on: AI is off.</string>
     <string name="alex_ai_back">Back</string>
     <string name="alex_ai_no_options">No suggestions</string>
+    <!-- alex: meni na razmaknici, brojevi, Enter -->
+    <string name="alex_space_menu_title">Space menu</string>
+    <string name="alex_space_menu">Swipe up from space for actions</string>
+    <string name="alex_space_menu_subtitle">Hold space and slide up: actions cover the keyboard, the ring follows your finger, release on an action. Slide back to the space row to cancel.</string>
+    <string name="alex_space_menu_edit">Edit space menu</string>
+    <string name="alex_space_menu_row1">First row</string>
+    <string name="alex_space_menu_row2">Second row</string>
+    <string name="alex_space_menu_unused">Not in menu</string>
+    <string name="alex_space_menu_hint">Drag an action by the handle to reorder it or move it between rows (up to 5 per row).</string>
+    <string name="alex_number_flick">Number row swipe</string>
+    <string name="alex_number_flick_subtitle">Quick swipe left over the number row deletes the last word, right undoes</string>
+    <string name="alex_enter_popup">Actions popup on Enter hold</string>
+    <string name="alex_enter_popup_subtitle">When off, holding Enter only offers Shift+Enter or Next/Previous where the app needs it</string>
 </resources>

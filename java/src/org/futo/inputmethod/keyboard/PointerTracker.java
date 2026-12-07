@@ -156,6 +156,10 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
     private long mStartTime;
     private boolean mStartedOnFastLongPress;
     private boolean mCursorMoved = false;
+    // alex: meni na razmaknici i brz potez preko reda sa brojevima
+    private boolean mInSpaceMenu = false;
+    private boolean mNumFlickCandidate = false;
+    private int mNumFlickDir = 0;
     private boolean mProgressReported = false;
     private boolean mSpacebarLongPressed = false;
 
@@ -766,6 +770,12 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
             mIsFlickingKey = !mIsSlidingCursor && key.getHasFlick();
             mFlickDirection = key.flickDirection(0, 0);
             mCurrentKey = key;
+            // alex: cifra u gornjem redu (red sa brojevima) -> moguc brz potez levo/desno
+            mInSpaceMenu = false;
+            mNumFlickDir = 0;
+            mNumFlickCandidate = org.futo.inputmethod.latin.uix.alex.SpaceMenu.numberFlick
+                    && key.getCode() >= '0' && key.getCode() <= '9'
+                    && mKeyboard != null && key.getY() <= mKeyboard.mPadding.top + key.getHeight() / 2;
         }
     }
 
@@ -970,7 +980,40 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
 
         final SettingsValues settingsValues = Settings.getInstance().getCurrent();
 
+        // alex: meni na razmaknici je otvoren -> samo prati prst
+        if (mInSpaceMenu) {
+            sListener.onSpaceMenuMove(x, y);
+            mLastX = x;
+            mLastY = y;
+            return;
+        }
+
+        // alex: red sa brojevima - brz potez levo/desno (bez klizanja na susedne cifre)
+        if (mNumFlickCandidate && oldKey != null && !isShowingMoreKeysPanel()) {
+            final int fdx = x - mStartX;
+            final int fdy = y - mStartY;
+            if (mNumFlickDir == 0 && Math.abs(fdx) > oldKey.getWidth() && Math.abs(fdx) > 2 * Math.abs(fdy)
+                    && System.currentTimeMillis() - mStartTime < 500) {
+                mNumFlickDir = fdx < 0 ? -1 : 1;
+                sTimerProxy.cancelKeyTimersOf(this);
+            }
+            mLastX = x;
+            mLastY = y;
+            return;
+        }
+
         if (!sInGesture && mIsSlidingCursor && oldKey != null && oldKey.getCode() == Constants.CODE_SPACE) {
+            // alex: drzi razmaknicu i povuci gore -> meni sa akcijama
+            if (org.futo.inputmethod.latin.uix.alex.SpaceMenu.enabled && !mCursorMoved && !mSpacebarLongPressed
+                    && !mProgressReported && (mStartY - y) > oldKey.getHeight() / 2
+                    && (mStartY - y) > Math.abs(x - mStartX)) {
+                mInSpaceMenu = true;
+                sTimerProxy.cancelKeyTimersOf(this);
+                sListener.onSpaceMenuStart(x, y);
+                mLastX = x;
+                mLastY = y;
+                return;
+            }
             boolean allowedBySettings = (mSpacebarLongPressed && settingsValues.mSpacebarHoldMode == Settings.SPACEBAR_MODE_CURSOR)
                         || (!mSpacebarLongPressed && settingsValues.mSpacebarSwipeMode != Settings.SPACEBAR_MODE_OFF);
 
@@ -1138,6 +1181,23 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         // Release the last pressed key.
         setReleasedKeyGraphics(currentKey, true /* withAnimation */);
 
+        // alex: kraj menija na razmaknici / brzog poteza preko brojeva
+        if (mInSpaceMenu) {
+            mInSpaceMenu = false;
+            mCursorMoved = false;
+            sListener.onSpaceMenuEnd(false);
+            return;
+        }
+        if (mNumFlickCandidate) {
+            mNumFlickCandidate = false;
+            if (mNumFlickDir != 0) {
+                final int dir = mNumFlickDir;
+                mNumFlickDir = 0;
+                sListener.onNumberFlick(dir);
+                return;
+            }
+        }
+
         if(mProgressReported) {
             sListener.onSwipeLanguageReleased();
             mProgressReported = false;
@@ -1293,6 +1353,13 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
 
     private void onCancelEventInternal() {
         sTimerProxy.cancelKeyTimersOf(this);
+        // alex
+        if (mInSpaceMenu) {
+            mInSpaceMenu = false;
+            sListener.onSpaceMenuEnd(true);
+        }
+        mNumFlickCandidate = false;
+        mNumFlickDir = 0;
         setReleasedKeyGraphics(mCurrentKey, true /* withAnimation */);
         resetKeySelectionByDraggingFinger();
         dismissMoreKeysPanel();

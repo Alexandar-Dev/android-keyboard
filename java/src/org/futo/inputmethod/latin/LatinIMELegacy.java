@@ -164,6 +164,7 @@ public class LatinIMELegacy implements KeyboardActionListener,
 
     public void onCreate() {
         Settings.init(mInputMethodService);
+        org.futo.inputmethod.latin.uix.alex.SpaceMenu.init(mInputMethodService); // alex
         RichInputMethodManager.init(mInputMethodService);
         mRichImm = RichInputMethodManager.getInstance();
         AudioAndHapticFeedbackManager.init(mInputMethodService);
@@ -674,6 +675,44 @@ public class LatinIMELegacy implements KeyboardActionListener,
             }
         }
         mSwipeLanguageProgress = 0.0f;
+    }
+
+    // alex: meni na razmaknici - crta ga MainKeyboardView, akcija se pokrece kao kod akcije
+    @Override
+    public void onSpaceMenuStart(int x, int y) {
+        MainKeyboardView view = mKeyboardSwitcher.getMainKeyboardView();
+        if(view == null) return;
+        view.getSpaceMenu().start(x, y);
+        hapticAndAudioFeedback(Constants.CODE_UNSPECIFIED, 0);
+    }
+
+    @Override
+    public void onSpaceMenuMove(int x, int y) {
+        MainKeyboardView view = mKeyboardSwitcher.getMainKeyboardView();
+        if(view != null) view.getSpaceMenu().move(x, y);
+    }
+
+    @Override
+    public void onSpaceMenuEnd(boolean cancel) {
+        MainKeyboardView view = mKeyboardSwitcher.getMainKeyboardView();
+        if(view == null) return;
+        String id = view.getSpaceMenu().end(cancel);
+        if(id == null) return;
+        int idx = org.futo.inputmethod.latin.uix.alex.SpaceMenu.actionCode(id);
+        if(idx < 0) return;
+        onCodeInput(Constants.CODE_ACTION_0 + idx, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
+    }
+
+    // alex: red sa brojevima: brzo ulevo = brise poslednju rec, udesno = Undo
+    @Override
+    public void onNumberFlick(int direction) {
+        hapticAndAudioFeedback(Constants.CODE_UNSPECIFIED, 0);
+        if(direction < 0) {
+            mImeManager.getActiveIME(mSettings.getCurrent()).alexDeleteWord();
+        } else {
+            int idx = org.futo.inputmethod.latin.uix.alex.SpaceMenu.actionCode("undo");
+            if(idx >= 0) onCodeInput(Constants.CODE_ACTION_0 + idx, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
+        }
     }
 
     @Override

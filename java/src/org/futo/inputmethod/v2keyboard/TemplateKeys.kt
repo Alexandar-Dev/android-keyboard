@@ -194,18 +194,22 @@ data class EnterKey(
         else
             Constants.CODE_ENTER
 
+        // alex: prozorcic sa akcijama na drzanje Entera iskljucen po difoltu (akcije su u meniju na razmaknici);
+        // ostaje samo ono bez cega se ne moze: Shift+Enter (novi red) i Next/Previous
+        val enterPopup = org.futo.inputmethod.latin.uix.alex.SpaceMenu.enterPopup
         val moreKeys = when {
             // When IME action is overriding normal enter, show the option for shift+enter
             hasOptionToMultiLine && !useShiftEnter ->
-                "!text/keyspec_emoji_action_key_shift_enter"
+                if(enterPopup) "!text/keyspec_emoji_action_key_shift_enter" else "!icon/enter_key|!code/key_shift_enter"
 
             // Show navigation next/previous if necessary
             params.mId.navigateNext() || params.mId.navigatePrevious() ->
-                "!text/keyspec_emoji_action_key_navigation"
+                if(enterPopup) "!text/keyspec_emoji_action_key_navigation"
+                else "!icon/previous_key|!code/key_action_previous,!icon/next_key|!code/key_action_next"
 
             // Standard enter key actions
             else ->
-                "!text/keyspec_emoji_action_key"
+                if(enterPopup) "!text/keyspec_emoji_action_key" else ""
         }.let {
             MoreKeysBuilder(
                 code = code,
@@ -227,7 +231,7 @@ data class EnterKey(
             anchored              = true,
             showPopup             = false,
             moreKeys              = moreKeys.specs,
-            longPressEnabled      = true,
+            longPressEnabled      = moreKeys.specs.isNotEmpty(), // alex
             repeatable            = false,
             moreKeyFlags          = moreKeys.flags,
             countsToKeyCoordinate = false,

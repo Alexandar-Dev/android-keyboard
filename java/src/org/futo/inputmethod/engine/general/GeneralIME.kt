@@ -1013,6 +1013,18 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         }
     }
 
+    // alex: brz potez ulevo preko reda sa brojevima - obrisi rec levo od kursora (kao povlacenje tastera za brisanje)
+    override fun alexDeleteWord() {
+        if (inputLogic.mConnection.hasCursorPosition()) {
+            setNeutralSuggestionStrip()
+            inputLogic.cursorLeft(-1, true, true)
+            onUpWithDeletePointerActive()
+        } else {
+            onEvent(Event.createSoftwareKeypressEvent(Event.NOT_A_CODE_POINT, Constants.CODE_DELETE,
+                Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false))
+        }
+    }
+
     override fun onUpWithDeletePointerActive() {
         if (inputLogic.mConnection.hasSelection()) {
             val selection: CharSequence? = inputLogic.mConnection.getSelectedText(0)

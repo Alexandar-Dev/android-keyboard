@@ -233,6 +233,13 @@ val SwipeMenu = UserSettingsMenu(
             default = {false},
         ),
 
+        // alex: meni na razmaknici, potez preko brojeva, Enter prozorcic
+        userSettingNavigationItem(
+            title = R.string.alex_space_menu_title,
+            style = NavigationItemStyle.Misc,
+            navigateTo = org.futo.inputmethod.latin.uix.alex.SpaceMenuSettingsMenu.navPath
+        ),
+
         // KASROZ is primarily for English and the menu isn't translated, so it's hidden if user
         // doesn't have English layout
         UserSetting(R.string.swipe_settings_kasroz, subtitle = R.string.swipe_settings_kasroz_subtitle, visibilityCheck = {

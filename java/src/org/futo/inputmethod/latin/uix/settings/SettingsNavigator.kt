@@ -111,7 +111,8 @@ val SettingsMenus = listOf(
     MiscMenu,
     CreditsScreenLite,
     IMESettingsMenu,
-    org.futo.inputmethod.latin.uix.alex.DiagnosticsMenu // alex
+    org.futo.inputmethod.latin.uix.alex.DiagnosticsMenu, // alex
+    org.futo.inputmethod.latin.uix.alex.SpaceMenuSettingsMenu // alex
 ) + AllActions.mapNotNull { it.settingsMenu } + SettingsByLanguage.values
 
 
@@ -167,6 +168,7 @@ fun SettingsNavigator(
             }
             composable("advancedparams") { AdvancedParametersScreen(navController) }
             composable("actionEdit") { ActionEditorScreen(navController) }
+            composable("alex_space_menu_edit") { org.futo.inputmethod.latin.uix.alex.SpaceMenuEditorScreen(navController) } // alex
             SettingsMenus.forEach { menu ->
                 if(menu.registerNavPath) composable(menu.navPath) { UserSettingsMenuScreen(menu) }
             }

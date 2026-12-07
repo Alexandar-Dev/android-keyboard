@@ -83,6 +83,9 @@ interface IMEInterface {
 
     fun onMovePointer(steps: Int, stepOverWords: Boolean, select: Boolean?)
     fun onMoveDeletePointer(steps: Int)
+
+    // alex: obrisi poslednju rec (brz potez ulevo preko reda sa brojevima)
+    fun alexDeleteWord() {}
     fun onUpWithDeletePointerActive()
     fun onUpWithPointerActive()
     fun onSwipeLanguage(direction: Int)

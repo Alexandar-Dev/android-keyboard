@@ -934,6 +934,20 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         PointerTracker.setStateHint(stateHint);
     }
 
+    // alex: meni na razmaknici (crta se preko cele tastature)
+    private org.futo.inputmethod.latin.uix.alex.SpaceMenuOverlay mSpaceMenu;
+
+    public org.futo.inputmethod.latin.uix.alex.SpaceMenuOverlay getSpaceMenu() {
+        if (mSpaceMenu == null) mSpaceMenu = new org.futo.inputmethod.latin.uix.alex.SpaceMenuOverlay(this);
+        return mSpaceMenu;
+    }
+
+    @Override
+    protected void onDraw(final android.graphics.Canvas canvas) {
+        super.onDraw(canvas);
+        if (mSpaceMenu != null) mSpaceMenu.draw(canvas);
+    }
+
     public void updateSwipeLanguageProgress(float progress) {
         mLanguageSwipeProgress = progress;
         if (mLanguageSwipeProgress == 0.0f) {

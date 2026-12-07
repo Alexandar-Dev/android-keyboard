@@ -112,6 +112,12 @@ public interface KeyboardActionListener {
     public void onSwipeLanguageProgress(float progress);
     public void onSwipeLanguageReleased();
 
+    // alex: meni na razmaknici (drzi + gore) i brz potez preko reda sa brojevima (-1 brise rec, +1 Undo)
+    default void onSpaceMenuStart(int x, int y) {}
+    default void onSpaceMenuMove(int x, int y) {}
+    default void onSpaceMenuEnd(boolean cancel) {}
+    default void onNumberFlick(int direction) {}
+
     public static class Adapter implements KeyboardActionListener {
         @Override
         public void onPressKey(int primaryCode, int repeatCount, boolean isSinglePointer) {}

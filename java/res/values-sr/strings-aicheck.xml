@@ -114,4 +114,17 @@
     <string name="alex_incognito_ai_off">Inkognito je uključen: AI je isključen.</string>
     <string name="alex_ai_back">Nazad</string>
     <string name="alex_ai_no_options">Nema predloga</string>
+    <!-- alex: meni na razmaknici, brojevi, Enter -->
+    <string name="alex_space_menu_title">Meni na razmaknici</string>
+    <string name="alex_space_menu">Povuci gore sa razmaknice za akcije</string>
+    <string name="alex_space_menu_subtitle">Drži razmaknicu i povuci gore: akcije prekriju tastaturu, krug prati prst, pusti na akciji. Vrati prst na red sa razmaknicom da odustaneš.</string>
+    <string name="alex_space_menu_edit">Uredi meni na razmaknici</string>
+    <string name="alex_space_menu_row1">Prvi red</string>
+    <string name="alex_space_menu_row2">Drugi red</string>
+    <string name="alex_space_menu_unused">Nije u meniju</string>
+    <string name="alex_space_menu_hint">Prevuci akciju za ručku da promeniš redosled ili je prebaciš u drugi red (do 5 u redu).</string>
+    <string name="alex_number_flick">Potez preko brojeva</string>
+    <string name="alex_number_flick_subtitle">Brz potez ulevo preko reda sa brojevima briše poslednju reč, udesno je Undo</string>
+    <string name="alex_enter_popup">Akcije na držanje Entera</string>
+    <string name="alex_enter_popup_subtitle">Kad je isključeno, držanje Entera nudi samo Shift+Enter ili Next/Previous gde aplikacija to traži</string>
 </resources>
