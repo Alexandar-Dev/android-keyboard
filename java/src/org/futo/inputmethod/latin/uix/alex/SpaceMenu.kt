@@ -63,6 +63,19 @@ object SpaceMenu {
             .putString(PREF_LAYOUT, rows.joinToString("|") { it.take(MAX_PER_ROW).joinToString(",") }).apply()
     }
 
+    // kratka imena za meni (FUTO imena su dugacka: "Cut to Clipboard"...)
+    private val SHORT = mapOf(
+        "select_all" to "Select", "cut" to "Cut", "copy" to "Copy", "paste" to "Paste",
+        "clipboard_history" to "Clipboard", "ai_check" to "AI", "ai_quick_check" to "AI",
+        "ai_translate" to "EN", "emoji" to "Emoji", "voice_input" to "Voice", "system_voice_input" to "Voice",
+        "settings" to "Settings", "undo" to "Undo", "redo" to "Redo", "alex_incognito" to "Incognito",
+        "themes" to "Themes", "switch_language" to "Language", "text_edit" to "Edit",
+        "keyboard_modes" to "Modes", "font_typer" to "Fonts", "up" to "Up", "down" to "Down",
+        "left" to "Left", "right" to "Right",
+    )
+
+    fun shortLabel(id: String, full: String): String = SHORT[id] ?: full.split(" ").first()
+
     @JvmStatic
     fun actionCode(id: String): Int = try { ActionRegistry.parseAction(id) } catch(e: Exception) { -1 }
 }
@@ -83,7 +96,7 @@ class SpaceMenuOverlay(private val view: View) {
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        textSize = 11f * view.resources.displayMetrics.scaledDensity
+        textSize = 10f * view.resources.displayMetrics.scaledDensity
     }
 
     private val fg = Color.rgb(0xF1, 0xEF, 0xFA)
@@ -104,7 +117,7 @@ class SpaceMenuOverlay(private val view: View) {
             row.forEachIndexed { j, id ->
                 val a = AllActionsMap[id] ?: return@forEachIndexed
                 val d = try { ContextCompat.getDrawable(ctx, a.icon)?.mutate() } catch(e: Exception) { null }
-                val label = try { ctx.getString(a.name) } catch(e: Exception) { id }
+                val label = SpaceMenu.shortLabel(id, try { ctx.getString(a.name) } catch(e: Exception) { id })
                 list.add(Item(id, d, label, w * (0.5f + (j - (n - 1) / 2f) * sp), rowY[ri]))
             }
         }
@@ -155,7 +168,7 @@ class SpaceMenuOverlay(private val view: View) {
             floatArrayOf(0f, 0.5f, 0.5f, 0.75f, 0.75f, 1f), Shader.TileMode.CLAMP)
         canvas.drawCircle(fx, fy, r, ringPaint)
 
-        val iconSize = (24 * dp).toInt()
+        val iconSize = (26 * dp).toInt()
         items.forEachIndexed { i, it ->
             val sel = i == selected
             if(sel) canvas.drawCircle(it.cx, it.cy, 32 * dp, selPaint)
@@ -167,7 +180,7 @@ class SpaceMenuOverlay(private val view: View) {
                 d.setBounds(l, t, l + iconSize, t + iconSize)
                 d.draw(canvas)
             }
-            textPaint.color = col
+            textPaint.color = if(sel) col else Color.argb(190, Color.red(col), Color.green(col), Color.blue(col))
             canvas.drawText(ellipsize(it.label), it.cx, it.cy + 17 * dp, textPaint)
         }
     }
