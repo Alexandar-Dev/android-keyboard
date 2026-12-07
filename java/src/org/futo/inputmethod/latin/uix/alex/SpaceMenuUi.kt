@@ -45,7 +45,7 @@ import org.futo.inputmethod.latin.uix.theme.Typography
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 
-// alex: podesavanja menija na razmaknici, poteza preko brojeva i Enter prozorcica (Settings -> Swipe & gestures)
+// alex: podesavanja menija na razmaknici, poteza preko brojeva i Enter prozorcica (Settings -> Actions)
 val SpaceMenuSettingsMenu = UserSettingsMenu(
     title = R.string.alex_space_menu_title,
     navPath = "alex_space_menu",

@@ -157,10 +157,17 @@ val ActionsScreen = UserSettingsMenu(
             navigateTo = "actionEdit"
         ),
 
+        // alex: meni na razmaknici, potez preko brojeva, Enter prozorcic
+        userSettingNavigationItem(
+            title = R.string.alex_space_menu_title,
+            style = NavigationItemStyle.Misc,
+            navigateTo = org.futo.inputmethod.latin.uix.alex.SpaceMenuSettingsMenu.navPath
+        ),
+
         userSettingDecorationOnly {
             ScreenTitle(stringResource(R.string.action_settings_action_settings))
         }
-    ) + AllActionsMap.mapNotNull { v ->
+    ) + AllActionsMap.filter { it.key != "ai_check" /* alex: AI podesavanja su u AI meniju */ }.mapNotNull { v ->
         v.value.settingsMenu?.let {
             userSettingNavigationItem(
                 title = v.value.name,
