@@ -298,6 +298,14 @@ val SwipeMenu = UserSettingsMenu(
             setting = org.futo.inputmethod.latin.uix.alex.FormFixSetting
         ),
 
+        // alex: swipe sa dve ruke (bez prozorcica na drzanje slova)
+        userSettingToggleSharedPrefs(
+            title = R.string.alex_two_hand_swipe,
+            subtitle = R.string.alex_two_hand_swipe_subtitle,
+            key = org.futo.inputmethod.latin.uix.alex.SpaceMenu.PREF_TWO_HAND,
+            default = {false},
+        ),
+
         // alex: Transformer swipe (premesteno iz Advanced Parameters)
         userSettingDecorationOnly {
             ScreenTitle(stringResource(R.string.alex_swipe_transformer_title))

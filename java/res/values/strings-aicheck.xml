@@ -126,4 +126,6 @@
     <string name="alex_number_flick_subtitle">Quick swipe left over the number row deletes the last word, right undoes</string>
     <string name="alex_enter_popup">Actions popup on Enter hold</string>
     <string name="alex_enter_popup_subtitle">When off, holding Enter only offers Shift+Enter or Next/Previous where the app needs it</string>
+    <string name="alex_two_hand_swipe">Two-hand swipe</string>
+    <string name="alex_two_hand_swipe_subtitle">Holding a letter does not open extra letters, so one finger can wait while the other swipes</string>
 </resources>

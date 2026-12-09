@@ -1409,6 +1409,8 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         if (sInGesture) return;
         if (key == null) return;
         if (!key.isLongPressEnabled()) return;
+        // alex: swipe sa dve ruke - prst koji ceka na slovu ne otvara prozorcic sa dodatnim slovima
+        if (org.futo.inputmethod.latin.uix.alex.SpaceMenu.twoHandSwipe && Character.isLetter(key.getCode())) return;
         // Caveat: Please note that isLongPressEnabled() can be true even if the current key
         // doesn't have its more keys. (e.g. spacebar, globe key) If we are in the dragging finger
         // mode, we will disable long press timer of such key.

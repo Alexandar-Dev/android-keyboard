@@ -127,4 +127,6 @@
     <string name="alex_number_flick_subtitle">Brz potez ulevo preko reda sa brojevima briše poslednju reč, udesno je Undo</string>
     <string name="alex_enter_popup">Akcije na držanje Entera</string>
     <string name="alex_enter_popup_subtitle">Kad je isključeno, držanje Entera nudi samo Shift+Enter ili Next/Previous gde aplikacija to traži</string>
+    <string name="alex_two_hand_swipe">Swipe sa dve ruke</string>
+    <string name="alex_two_hand_swipe_subtitle">Držanje slova ne otvara dodatna slova, pa jedan prst može da čeka dok drugi svajpuje</string>
 </resources>
