@@ -638,6 +638,9 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
         final String[] words = suggestion.split(Constants.WORD_SEPARATOR);
 
         for(String word : words) {
+            // alex: i malim slovima - "I/Ali/Pa/A" na pocetku recenice su u srpskom recniku samo malim
+            // slovima, pa ih je prepoznavao samo engleski i prebacivao jezik na engleski
+            final String lower = word.toLowerCase(Locale.ROOT);
             final ArrayList<DictionaryGroup> dictionariesValidForWord = new ArrayList<>();
             for (DictionaryGroup dictionaryGroup : mDictionaryGroups) {
                 if (dictionaryGroup.mLocale == null) {
@@ -647,8 +650,8 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
                     final Dictionary dictionary = dictionaryGroup.getDict(dictType);
                     if (null == dictionary) continue;
 
-                    if (dictionary.isValidWord(word)) {
-                        dictionariesValidForWord.add(dictionaryGroup);
+                    if (dictionary.isValidWord(word) || (!lower.equals(word) && dictionary.isValidWord(lower))) {
+                        if (!dictionariesValidForWord.contains(dictionaryGroup)) dictionariesValidForWord.add(dictionaryGroup);
                     }
                 }
             }
