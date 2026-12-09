@@ -519,7 +519,7 @@ public class LanguageModelFacilitator(
         // putanju uzeti odmah, dok je composer jos drzi
         val path = currentSwipePath()
         if(path == null) dbg("putanja: nema (ubacivanje predvidjenih reci iskljuceno)")
-        else if(swipeDebug != null) dbg("putanja: ${path.n} tacaka, od ${keyNear(path, 0)} do ${keyNear(path, path.n - 1)}")
+        else if(swipeDebug != null) dbg("putanja: ${path.n} tacaka, od ${keyNear(path, 0)} do ${keyNear(path, path.n - 1)}" + swipeFingers())
         // alex: cela putanja (za simulaciju na racunaru): tacke u jedinicama tastera, svaka ~3. tacka;
         // raspored tastera samo kad se promeni
         if(path != null && swipeDebug != null) try {
@@ -775,6 +775,12 @@ public class LanguageModelFacilitator(
     }
 
     private class SwipePath(val xs: IntArray, val ys: IntArray, val n: Int)
+
+    // alex: za log - koliko prstiju i poteza (swipe sa dve ruke): ", prsti 2 (poteza 3)"
+    private fun swipeFingers(): String = try {
+        val segs = inputLogic.mWordComposer.inputPointers?.gestureSegments?.filter { it.x.length > 0 }
+        if(segs.isNullOrEmpty()) "" else ", prsti ${segs.map { it.pointerId }.distinct().size} (poteza ${segs.size})"
+    } catch(e: Exception) { "" }
 
     private fun currentSwipePath(): SwipePath? {
         val ptrs = inputLogic.mWordComposer.inputPointers ?: return null
