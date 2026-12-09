@@ -2260,6 +2260,7 @@ public final class InputLogic {
                     alexLogAllowed(settingsValues),
                     "vraceno: " + committedWordString + " -> " + originallyTypedWordString);
         } catch (Exception ignored) { }
+        alexLearnRevertedWord(settingsValues, originallyTypedWordString, committedWordString);
         // If our separator is a space, we won't actually commit it,
         // but set the space state to PHANTOM so that a space will be inserted
         // on the next keypress
@@ -2808,6 +2809,50 @@ public final class InputLogic {
                 alexLogAllowed(settingsValues),
                 "oblik: " + fix.getOldWord() + " -> " + fix.getNewWord() + " (ispred " + committed
                         + String.format(java.util.Locale.US, ", +%.1f)", fix.getGain()));
+    }
+
+    // alex: backspace vratio ispravku, a otkucana rec nije u recniku (viralno -> vitalno -> viralno):
+    // kad se ista rec vrati 2. put, korisnik je hteo bas nju -> licni recnik. Jednom nije dosta:
+    // iz logova vecina vracanja su greske u kucanju (drige, Asto, Otvoei), a one se ne ponavljaju.
+    // Swipe je zna posle osvezavanja (promena licnog recnika -> liste reci za swipe se prave ponovo).
+    private static final String ALEX_PREF_REVERTED = "alex_reverted_words";
+    private void alexLearnRevertedWord(final SettingsValues settingsValues, final String typed,
+            final String committed) {
+        try {
+            if (!alexLogAllowed(settingsValues)) return;
+            if (org.futo.inputmethod.latin.uix.alex.Incognito.isActive()) return;
+            if (typed == null || typed.length() < 3 || typed.equalsIgnoreCase(committed)) return;
+            for (int i = 0; i < typed.length(); i++) {
+                if (!Character.isLetter(typed.charAt(i))) return;
+            }
+            final Locale locale = mDictionaryFacilitator.getPrimaryLocale();
+            final String lower = typed.toLowerCase(locale != null ? locale : Locale.ROOT);
+            // samo prvo slovo veliko (pocetak recenice) -> pamti se malim slovima
+            final String word = typed.substring(1).equals(lower.substring(1)) ? lower : typed;
+            if (mDictionaryFacilitator.isValidSuggestionWord(typed)
+                    || mDictionaryFacilitator.isValidSuggestionWord(word)) return;
+            final android.content.Context ctx = mImeHelper.getContext();
+            // brojac vracanja (poslednjih 100 reci): "rec\trec2..." u SharedPreferences
+            final android.content.SharedPreferences sp =
+                    org.futo.inputmethod.latin.uix.PreferenceUtils.INSTANCE.getDefaultSharedPreferences(ctx);
+            final ArrayList<String> list = new ArrayList<>();
+            for (String s : sp.getString(ALEX_PREF_REVERTED, "").split("\t")) if (!s.isEmpty()) list.add(s);
+            if (!list.contains(word)) {
+                list.add(word);
+                while (list.size() > 100) list.remove(0);
+                sp.edit().putString(ALEX_PREF_REVERTED, String.join("\t", list)).apply();
+                return;
+            }
+            list.remove(word);
+            sp.edit().putString(ALEX_PREF_REVERTED, String.join("\t", list)).apply();
+            new Thread(() -> {
+                try {
+                    android.provider.UserDictionary.Words.addWord(ctx, word, 250, null, locale);
+                    org.futo.inputmethod.latin.uix.alex.SwipeLog.INSTANCE.event(ctx, true,
+                            "nova rec u licnom recniku: " + word);
+                } catch (Exception ignored) { }
+            }).start();
+        } catch (Exception ignored) { }
     }
 
     // alex: log samo van lozinki / inkognita
