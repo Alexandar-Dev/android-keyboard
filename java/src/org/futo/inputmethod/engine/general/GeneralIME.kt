@@ -625,8 +625,16 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
             else -> suggestedWords
         }
 
-        val words = unfilteredWords?.let { suggestionBlacklist.filterBlacklistedSuggestions(it) }
+        val filteredWords = unfilteredWords?.let { suggestionBlacklist.filterBlacklistedSuggestions(it) }
             ?: SuggestedWords.getEmptyInstance()
+
+        // alex: kucanje - uz "čita" ponudi i "čitao" (desno u traci)
+        val words = if(inputStyle == SuggestedWords.INPUT_STYLE_TYPING
+            && inputLogic.mWordComposer.isComposingWord && !inputLogic.mWordComposer.isBatchMode
+            && dictionaryFacilitator.mostConfidentLocale?.language == "sr"
+        ) org.futo.inputmethod.latin.uix.alex.PastForm.apply(filteredWords,
+            { dictionaryFacilitator.alexWordFrequency(it) }, { suggestionBlacklist.isWordOk(it) })
+        else filteredWords
 
 
         // If any blacklisted learned words are here, we must unlearn them
