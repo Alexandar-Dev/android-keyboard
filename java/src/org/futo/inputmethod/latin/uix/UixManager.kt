@@ -1392,21 +1392,25 @@ class UixManager(private val latinIME: LatinIME) {
 
             // alex: tap na svajpovanu rec -> prozorcic sa alternativama iznad reci
             org.futo.inputmethod.latin.uix.alex.WordFixPopupView(
-                floatingPreeditPosition.value,
-                onPick = { w ->
-                    suggestionStripListener.pickSuggestionManually(
-                        org.futo.inputmethod.latin.uix.alex.WordFixPopup.pickInfo(w))
-                },
-                onLog = { line ->
-                    try {
-                        val sv = org.futo.inputmethod.latin.settings.Settings.getInstance().current
-                        org.futo.inputmethod.latin.uix.alex.SwipeLog.event(latinIME,
-                            !sv.mInputAttributes.mIsPasswordField && !sv.mInputAttributes.mNoLearning
-                                && sv.isPersonalizationEnabled, line)
-                    } catch (_: Exception) { }
-                }
-            )
+                floatingPreeditPosition.value, alexWordFixPick, alexWordFixLog)
         }
+    }
+
+    // alex: prozorcic sa swipe alternativama (van Content, Compose kompajler ne podnosi try u lambdi tamo)
+    private val alexWordFixPick: (String) -> Unit = { w ->
+        suggestionStripListener.pickSuggestionManually(
+            org.futo.inputmethod.latin.uix.alex.WordFixPopup.pickInfo(w))
+    }
+
+    private val alexWordFixLog: (String) -> Unit = { line -> alexWordFixLogLine(line) }
+
+    private fun alexWordFixLogLine(line: String) {
+        try {
+            val sv = org.futo.inputmethod.latin.settings.Settings.getInstance().current
+            org.futo.inputmethod.latin.uix.alex.SwipeLog.event(latinIME,
+                !sv.mInputAttributes.mIsPasswordField && !sv.mInputAttributes.mNoLearning
+                    && sv.isPersonalizationEnabled, line)
+        } catch (_: Exception) { }
     }
 
     private val floatingPreeditShown: Boolean get() = run {
