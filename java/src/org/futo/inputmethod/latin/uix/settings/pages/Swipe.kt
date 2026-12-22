@@ -306,6 +306,14 @@ val SwipeMenu = UserSettingsMenu(
             default = {false},
         ),
 
+        // alex: backspace posle swipe-a brise slovo po slovo (iskljuceno = cela rec, kao FUTO)
+        userSettingToggleSharedPrefs(
+            title = R.string.alex_swipe_backspace_letters,
+            subtitle = R.string.alex_swipe_backspace_letters_subtitle,
+            key = org.futo.inputmethod.latin.uix.alex.SpaceMenu.PREF_SWIPE_BACKSPACE_LETTERS,
+            default = {true},
+        ),
+
         // alex: Transformer swipe (premesteno iz Advanced Parameters)
         userSettingDecorationOnly {
             ScreenTitle(stringResource(R.string.alex_swipe_transformer_title))

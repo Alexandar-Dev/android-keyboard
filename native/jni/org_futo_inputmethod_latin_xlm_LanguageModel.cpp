@@ -998,6 +998,9 @@ namespace latinime {
         return logits[token] - mx - (float)std::log(sum);
     }
 
+    // razlika ocene tokenizera do koje se i druga podela reci ocenjuje modelom
+    #define SCORE_WORDS_SEG_MARGIN 0.5f
+
     // (JLjava/lang/String;[Ljava/lang/String;[F)V
     static void xlm_LanguageModel_scoreWords(JNIEnv *env, jclass clazz,
         jlong dict,
@@ -1014,12 +1017,23 @@ namespace latinime {
         if(numWords > 16) numWords = 16;
         std::vector<float> out((size_t)numWords, -100.0f);
 
-        std::vector<token_sequence> tokens((size_t)numWords);
+        // Rec se oceni u do 2 podele na tokene: model je na treningu video samo jednu (npr. "pre|bac|i_"),
+        // a tokenizer na telefonu ume da izabere drugu skoro jednako dobru ("prebaci|_") koju model ne zna,
+        // pa je rec dobijala ~10 manje. Uzima se bolja ocena.
+        std::vector<token_sequence> tokens;
+        std::vector<int> owner; // kandidat kome pripada podela
         for(jsize i = 0; i < numWords; i++) {
             auto jstr = (jstring)env->GetObjectArrayElement(inWords, i);
-            tokens[i] = state->model->tokenize(trim(jstring2string(env, jstr)) + " ");
-            if(tokens[i].size() > 12) tokens[i].resize(12);
+            std::string w = trim(jstring2string(env, jstr)) + " ";
             env->DeleteLocalRef(jstr);
+            auto nb = state->model->adapter->tokenizeNBest(w.c_str(), 2);
+            for(size_t k = 0; k < nb.size(); k++) {
+                if(k > 0 && nb[0].second - nb[k].second > SCORE_WORDS_SEG_MARGIN) break;
+                token_sequence t = nb[k].first;
+                if(t.size() > 12) t.resize(12);
+                tokens.push_back(t);
+                owner.push_back((int)i);
+            }
         }
 
         token_sequence prompt = state->model->tokenize(trim(jstring2string(env, context)) + " ");
@@ -1031,17 +1045,20 @@ namespace latinime {
             return;
         }
 
+        size_t numSeqs = tokens.size();
+        std::vector<float> segScore(numSeqs, -100.0f);
         const float *first = llama_get_logits_ith(ctx, dr.logits_head);
-        for(jsize i = 0; i < numWords; i++) {
+        for(size_t i = 0; i < numSeqs; i++) {
             if(tokens[i].empty()) continue;
-            out[i] = log_softmax_at(first, n_vocab, tokens[i][0]);
+            segScore[i] = log_softmax_at(first, n_vocab, tokens[i][0]);
         }
 
         llama_batch batch = state->model->adapter->batch;
         batch.n_tokens = 0;
-        std::vector<std::pair<int, int>> where; // (kandidat, indeks tokena cija se verovatnoca cita)
-        for(jsize i = 0; i < numWords; i++) {
+        std::vector<std::pair<int, int>> where; // (podela, indeks tokena cija se verovatnoca cita)
+        for(size_t i = 0; i < numSeqs; i++) {
             if(tokens[i].size() < 2) continue;
+            if(batch.n_tokens + (int)tokens[i].size() - 1 > state->model->adapter->n_batch) break;
             llama_seq_id seq = (llama_seq_id)(i + 1);
             llama_kv_cache_seq_rm(ctx, seq, -1, -1);
             llama_kv_cache_seq_cp(ctx, 0, seq, 0, dr.size);
@@ -1057,19 +1074,31 @@ namespace latinime {
             }
         }
 
-        if(batch.n_tokens > 0 && batch.n_tokens <= state->model->adapter->n_batch) {
+        bool decoded = true;
+        if(batch.n_tokens > 0) {
             if(llama_decode(ctx, batch) == 0) {
                 for(size_t k = 0; k < where.size(); k++) {
                     const float *lg = llama_get_logits_ith(ctx, (int)k);
-                    out[where[k].first] += log_softmax_at(lg, n_vocab, tokens[where[k].first][where[k].second]);
+                    segScore[where[k].first] += log_softmax_at(lg, n_vocab, tokens[where[k].first][where[k].second]);
                 }
             } else {
+                decoded = false;
                 AKLOGE("scoreWords: llama_decode() failed");
             }
         }
 
-        for(jsize i = 0; i < numWords; i++) {
+        for(size_t i = 0; i < numSeqs; i++) {
             llama_kv_cache_seq_rm(ctx, (llama_seq_id)(i + 1), -1, -1);
+        }
+
+        // podela koja nije ocenjena do kraja (nije stala u batch) ne ulazi u maksimum
+        std::vector<bool> done(numSeqs, false);
+        for(size_t i = 0; i < numSeqs; i++) done[i] = tokens[i].size() == 1;
+        if(decoded) for(auto &w : where) done[w.first] = true;
+        for(size_t i = 0; i < numSeqs; i++) {
+            if(!done[i] || tokens[i].empty()) continue;
+            int o = owner[i];
+            if(out[o] == -100.0f || segScore[i] > out[o]) out[o] = segScore[i];
         }
 
         env->SetFloatArrayRegion(outLogProbs, 0, numWords, out.data());

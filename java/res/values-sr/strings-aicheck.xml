@@ -129,4 +129,6 @@
     <string name="alex_enter_popup_subtitle">Kad je isključeno, držanje Entera nudi samo Shift+Enter ili Next/Previous gde aplikacija to traži</string>
     <string name="alex_two_hand_swipe">Swipe sa dve ruke</string>
     <string name="alex_two_hand_swipe_subtitle">Držanje slova ne otvara dodatna slova, pa jedan prst može da čeka dok drugi svajpuje</string>
+    <string name="alex_swipe_backspace_letters">Backspace posle swipe-a: slovo po slovo</string>
+    <string name="alex_swipe_backspace_letters_subtitle">Kad je isključeno, prvi backspace posle swipe-a briše celu reč</string>
 </resources>

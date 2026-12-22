@@ -25,6 +25,7 @@ object SpaceMenu {
     const val PREF_NUMBER_FLICK = "alex_number_flick"
     const val PREF_ENTER_POPUP = "alex_enter_popup"
     const val PREF_TWO_HAND = "alex_two_hand_swipe" // swipe sa dve ruke: bez prozorcica na drzanje slova
+    const val PREF_SWIPE_BACKSPACE_LETTERS = "alex_swipe_backspace_letters" // backspace posle swipe-a: slovo po slovo
     const val DEFAULT_LAYOUT = "select_all,cut,copy,paste,clipboard_history|ai_check,ai_translate,emoji,voice_input,settings"
     const val MAX_PER_ROW = 5
 
@@ -32,6 +33,7 @@ object SpaceMenu {
     @JvmField @Volatile var numberFlick = true
     @JvmField @Volatile var enterPopup = false
     @JvmField @Volatile var twoHandSwipe = false
+    @JvmField @Volatile var swipeBackspaceLetters = true
 
     private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
@@ -40,6 +42,7 @@ object SpaceMenu {
         numberFlick = p.getBoolean(PREF_NUMBER_FLICK, true)
         enterPopup = p.getBoolean(PREF_ENTER_POPUP, false)
         twoHandSwipe = p.getBoolean(PREF_TWO_HAND, false)
+        swipeBackspaceLetters = p.getBoolean(PREF_SWIPE_BACKSPACE_LETTERS, true)
     }
 
     /** Ucita podesavanja i prati promene (poziva se iz LatinIMELegacy.onCreate). */

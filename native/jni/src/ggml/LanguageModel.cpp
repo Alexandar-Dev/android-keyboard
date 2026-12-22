@@ -42,6 +42,19 @@ std::vector<int> LlamaAdapter::tokenize(const char *text) {
     return spm.EncodeAsIds(text);
 }
 
+std::vector<std::pair<std::vector<int>, float>> LlamaAdapter::tokenizeNBest(const char *text, int n) {
+    std::vector<std::pair<std::vector<int>, float>> out;
+    auto nb = spm.NBestEncodeAsImmutableProto(text, n);
+    for(size_t i = 0; i < nb.nbests_size(); i++) {
+        auto e = nb.nbests((int)i);
+        std::vector<int> ids;
+        for(size_t j = 0; j < e.pieces_size(); j++) ids.push_back((int)e.pieces((int)j).id());
+        out.emplace_back(ids, e.score());
+    }
+    if(out.empty()) out.emplace_back(spm.EncodeAsIds(text), 0.0f);
+    return out;
+}
+
 int LlamaAdapter::tokenToId(const char *text) {
     return spm.PieceToId(text);
 }

@@ -32,6 +32,8 @@ public:
     const char *getToken(int id) const;
     bool eval(int nPast, token_sequence input, std::vector<float> &outLogits);
     std::vector<int> tokenize(const char *text);
+    // alex: do n najboljih podela teksta na tokene, sa ocenom tokenizera (najbolja prva)
+    std::vector<std::pair<std::vector<int>, float>> tokenizeNBest(const char *text, int n);
     int tokenToId(const char *text);
     std::string decode(const token_sequence &tokens) const;
 

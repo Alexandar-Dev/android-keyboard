@@ -1490,6 +1490,14 @@ public final class InputLogic {
             unlearnWord(mWordComposer.getTypedWord(), inputTransaction.mSettingsValues,
                     Constants.EVENT_BACKSPACE);
             resetComposingWord(inputTransaction.mSettingsValues, false);
+        } else if (org.futo.inputmethod.latin.uix.alex.SpaceMenu.swipeBackspaceLetters
+                && mWordComposer.isComposingWord() && mWordComposer.isBatchMode()
+                && !mConnection.hasSelection()) {
+            // alex: backspace posle swipe-a brise slovo po slovo - swipe rec postaje obicna kucana
+            // rec (isto kao kad se posle swipe-a dokuca slovo), pa se ispod brise samo jedno slovo
+            unlearnWord(mWordComposer.getTypedWord(), inputTransaction.mSettingsValues,
+                    Constants.EVENT_BACKSPACE);
+            resetComposingWord(inputTransaction.mSettingsValues, false);
         }
 
         final boolean deleteWholeWords = event.isKeyRepeat()
