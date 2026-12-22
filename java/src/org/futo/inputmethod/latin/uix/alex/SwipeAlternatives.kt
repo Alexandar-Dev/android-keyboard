@@ -55,6 +55,27 @@ object SwipeAlternatives {
         }.filter { it != word }.distinctBy { it.lowercase() }
     }
 
+    /**
+     * izbor u prozorcicu (tap na rec): nova rec dobija svoj zapis, da sledeci tap na nju opet nudi izbor -
+     * prvo reci blizu nje po tasterima (korisnik bira slicnu rec da bi dosao do prave), pa prethodna
+     * rec i ranije swipe alternative
+     */
+    @JvmStatic
+    fun chainPick(shown: String, picked: String) {
+        if (picked.isBlank()) return
+        val near = try { DictCandidates.nearWords(picked) } catch (_: Exception) { emptyList() }
+        synchronized(this) {
+            val old = (entries.lastOrNull { it.word == shown }
+                ?: entries.lastOrNull { it.word.equals(shown, ignoreCase = true) })?.alts ?: emptyList()
+            val alts = (near.take(3) + shown + old)
+                .filter { it.isNotBlank() && !it.equals(picked, ignoreCase = true) }
+                .distinctBy { it.lowercase() }.take(4)
+            if (alts.isEmpty()) return
+            entries.addLast(Entry(picked, alts))
+            while (entries.size > MAX) entries.removeFirst()
+        }
+    }
+
     /** redovi "rec: alt1, alt2" za reci koje se nalaze u tekstu (najnovije prvo), ili null */
     @JvmStatic
     @Synchronized

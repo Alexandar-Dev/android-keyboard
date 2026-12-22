@@ -204,6 +204,7 @@ fun WordFixPopupView(keyboardTop: LayoutCoordinates?, onPick: (String) -> Unit, 
                         .clickable {
                             onLog("tap na rec izabrano: ${d.word} -> $w (mesto ${i + 1}, prozorcic: ${WordFixPopup.shownAt})")
                             WordFixPopup.hide()
+                            SwipeAlternatives.chainPick(d.word, w)
                             onPick(w)
                         }
                         .padding(horizontal = 14.dp, vertical = 10.dp)
