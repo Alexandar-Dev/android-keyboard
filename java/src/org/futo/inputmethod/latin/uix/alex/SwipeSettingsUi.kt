@@ -48,6 +48,21 @@ fun SwipeCandidatesSliderSetting() {
 }
 
 @Composable
+fun SwipeBeamSliderSetting() {
+        // alex: koliko reci dekoder proba (beam)
+        SettingSlider(
+            title = stringResource(R.string.alex_swipe_beam),
+            subtitle = stringResource(R.string.alex_swipe_beam_subtitle),
+            setting = org.futo.inputmethod.latin.xlm.SwipeBeamSetting,
+            range = 300.0f .. 1500.0f,
+            hardRange = 300.0f .. 1500.0f,
+            transform = { kotlin.math.round(it / 100f) * 100f },
+            indicator = { "${(kotlin.math.round(it / 100f) * 100).toInt()}" },
+            steps = 11
+        )
+}
+
+@Composable
 fun SwipeLineSettings() {
         SettingToggleDataStore(
             title = stringResource(R.string.alex_next_word_row),

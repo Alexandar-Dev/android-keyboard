@@ -773,12 +773,13 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
                 }
                 if(dbg != null) {
                     val ms = System.currentTimeMillis() - t0
-                    val head = "podesavanja: swipe=%.2f a=%.1f T=%.1f ctx=%d tema=%.1f | vreme %d ms%s".format(
+                    val head = "podesavanja: swipe=%.2f a=%.1f T=%.1f ctx=%d tema=%.1f beam=%d | vreme %d ms%s".format(
                         context.getSetting(org.futo.inputmethod.latin.xlm.SwipeLmWeightSetting),
                         context.getSetting(org.futo.inputmethod.latin.xlm.BinaryDictTransformerWeightSetting),
                         context.getSetting(org.futo.inputmethod.latin.xlm.AutocorrectThresholdSetting),
                         org.futo.inputmethod.latin.xlm.lmContextChars(context),
                         org.futo.inputmethod.latin.uix.alex.AiTopic.strength(context),
+                        org.futo.inputmethod.latin.xlm.swipeBeamWidth(context),
                         ms, if(!finished) " (ISTEKAO ROK 400 ms)" else "")
                     val before = try { inputLogic.mConnection.getTextBeforeCursor(60, 0)?.toString() } catch(e: Exception) { null }
                     val shown = dictResult?.mSuggestedWordInfoList?.take(6)?.joinToString(" ") {

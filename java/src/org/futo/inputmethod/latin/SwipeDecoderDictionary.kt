@@ -324,7 +324,7 @@ class SwipeDecoderDictionary(val context: Context, val locale: Locale) : Diction
         const val shortBeam = 32
         const val midBeam = 64
         const val highBeam = 300
-        const val highestBeam = 300
+        const val highestBeam = 1500 // alex: gornja granica za klizac (dekoder sece beam iznad ove vrednosti)
     }
 
     private fun getOrInitDecoder(): SwipeDecoder = decoder ?: run {
@@ -454,7 +454,7 @@ class SwipeDecoderDictionary(val context: Context, val locale: Locale) : Diction
         val beamWidth = when {
             isMultiSwipe && !useHighBeam -> BeamValues.midBeam
             !useHighBeam -> BeamValues.shortBeam
-            else -> BeamValues.highBeam
+            else -> org.futo.inputmethod.latin.xlm.swipeBeamWidth(context) // alex: klizac (FUTO 300)
         }
 
         // alex: broj kandidata iz podesavanja (FUTO: fiksno 4)

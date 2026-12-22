@@ -67,6 +67,15 @@ val SwipeCandidatesSetting = SettingsKey(
 fun swipeCandidateCount(context: android.content.Context): Int =
     context.getSetting(SwipeCandidatesSetting).let { kotlin.math.round(it).toInt() }.coerceIn(4, 16)
 
+// alex: koliko reci swipe dekoder proba (beam) pre nego sto napravi spisak; FUTO fiksno 300.
+// Simulacija na logovima (22.12.2026): 300 -> 78,1%, 600 -> 78,8%, 1000 -> 79,0% tacno; sporije.
+val SwipeBeamSetting = SettingsKey(
+    floatPreferencesKey("alex_swipe_beam"),
+    300f
+)
+fun swipeBeamWidth(context: android.content.Context): Int =
+    context.getSetting(SwipeBeamSetting).let { (kotlin.math.round(it / 100f) * 100).toInt() }.coerceIn(300, 1500)
+
 // alex: koliko transformer utice na redosled swipe kandidata (0 = iskljuceno)
 val SwipeLmWeightSetting = SettingsKey(
     floatPreferencesKey("alex_swipe_lm_weight"),

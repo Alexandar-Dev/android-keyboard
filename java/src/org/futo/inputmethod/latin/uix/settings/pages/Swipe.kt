@@ -320,6 +320,7 @@ val SwipeMenu = UserSettingsMenu(
         },
         UserSetting(name = R.string.alex_swipe_lm_weight) { org.futo.inputmethod.latin.uix.alex.SwipeTransformerWeightSetting() },
         UserSetting(name = R.string.alex_swipe_candidates) { org.futo.inputmethod.latin.uix.alex.SwipeCandidatesSliderSetting() },
+        UserSetting(name = R.string.alex_swipe_beam) { org.futo.inputmethod.latin.uix.alex.SwipeBeamSliderSetting() },
         UserSetting(name = R.string.alex_next_word_row) { org.futo.inputmethod.latin.uix.alex.SwipeLineSettings() },
 
         userSettingDecorationOnly {
