@@ -314,6 +314,14 @@ val SwipeMenu = UserSettingsMenu(
             default = {true},
         ),
 
+        // alex: tap na svajpovanu rec u tekstu -> prozorcic sa onim sto je swipe jos ponudio
+        userSettingToggleSharedPrefs(
+            title = R.string.alex_word_fix_popup,
+            subtitle = R.string.alex_word_fix_popup_subtitle,
+            key = org.futo.inputmethod.latin.uix.alex.SpaceMenu.PREF_WORD_FIX_POPUP,
+            default = {true},
+        ),
+
         // alex: Transformer swipe (premesteno iz Advanced Parameters)
         userSettingDecorationOnly {
             ScreenTitle(stringResource(R.string.alex_swipe_transformer_title))

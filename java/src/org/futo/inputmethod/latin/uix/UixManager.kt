@@ -1389,6 +1389,23 @@ class UixManager(private val latinIME: LatinIME) {
                     { floatingPreeditHeight.value = it },
                     floatingPreeditText, floatingPreeditEditing)
             }
+
+            // alex: tap na svajpovanu rec -> prozorcic sa alternativama iznad reci
+            org.futo.inputmethod.latin.uix.alex.WordFixPopupView(
+                floatingPreeditPosition.value,
+                onPick = { w ->
+                    suggestionStripListener.pickSuggestionManually(
+                        org.futo.inputmethod.latin.uix.alex.WordFixPopup.pickInfo(w))
+                },
+                onLog = { line ->
+                    try {
+                        val sv = org.futo.inputmethod.latin.settings.Settings.getInstance().current
+                        org.futo.inputmethod.latin.uix.alex.SwipeLog.event(latinIME,
+                            !sv.mInputAttributes.mIsPasswordField && !sv.mInputAttributes.mNoLearning
+                                && sv.isPersonalizationEnabled, line)
+                    } catch (_: Exception) { }
+                }
+            )
         }
     }
 

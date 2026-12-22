@@ -322,6 +322,7 @@ public final class InputLogic {
      * Clean up the input logic after input is finished.
      */
     public void finishInput() {
+        org.futo.inputmethod.latin.uix.alex.WordFixPopup.hide();
         rememberCommittedEmail();
         resetInput();
         clearRememberedSuggestedWords();
@@ -669,6 +670,7 @@ public final class InputLogic {
 
         // TODO: Fairly sure some of the above is redundant with this
         restartSuggestionsOnWordTouchedByCursor(settingsValues, null, true, mImeHelper.getCurrentKeyboardScriptId());
+        alexWordFixAfterCursorMove(settingsValues);
         // Stop the last recapitalization, if started.
         mRecapitalizeStatus.stop();
         mWordBeingCorrectedByCursor = null;
@@ -692,6 +694,7 @@ public final class InputLogic {
             @Nonnull final Event event, final int keyboardShiftMode,
             final int currentKeyboardScriptId) {
         mWordBeingCorrectedByCursor = null;
+        org.futo.inputmethod.latin.uix.alex.WordFixPopup.hide(); // alex
 
         if(settingsValues.needsToLookupSuggestions()) {
             synchronized (mLastEvents) {
@@ -799,6 +802,7 @@ public final class InputLogic {
     public void onStartBatchInput(final SettingsValues settingsValues,
             final KeyboardSwitcher keyboardSwitcher) {
         mWordBeingCorrectedByCursor = null;
+        org.futo.inputmethod.latin.uix.alex.WordFixPopup.hide(); // alex
         mInputLogicHandler.onStartBatchInput();
 
         mIme.setNeutralSuggestionStrip();
@@ -2864,6 +2868,23 @@ public final class InputLogic {
     }
 
     // alex: log samo van lozinki / inkognita
+    // alex: kursor usao u rec (tap u tekstu) -> ako je rec svajpovana, prozorcic sa alternativama
+    // iznad nje; polozaj reci trazi se od aplikacije (stize u LatinIME.onUpdateCursorAnchorInfo)
+    private void alexWordFixAfterCursorMove(final SettingsValues settingsValues) {
+        try {
+            if (!org.futo.inputmethod.latin.uix.alex.SpaceMenu.wordFixPopup
+                    || settingsValues.mInputAttributes.mIsPasswordField
+                    || mConnection.hasSelection()
+                    || !mWordComposer.isComposingWord()) {
+                org.futo.inputmethod.latin.uix.alex.WordFixPopup.hide();
+                return;
+            }
+            if (org.futo.inputmethod.latin.uix.alex.WordFixPopup.show(mWordComposer.getTypedWord())) {
+                mConnection.requestCursorUpdates(false /* enableMonitor */, true /* immediate */);
+            }
+        } catch (Exception ignored) { }
+    }
+
     private static boolean alexLogAllowed(final SettingsValues settingsValues) {
         return !settingsValues.mInputAttributes.mIsPasswordField
                 && !settingsValues.mInputAttributes.mNoLearning

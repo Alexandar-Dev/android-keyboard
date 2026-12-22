@@ -132,4 +132,6 @@
     <string name="alex_two_hand_swipe_subtitle">Holding a letter does not open extra letters, so one finger can wait while the other swipes</string>
     <string name="alex_swipe_backspace_letters">Backspace after swipe: letter by letter</string>
     <string name="alex_swipe_backspace_letters_subtitle">When off, the first backspace after a swipe deletes the whole word</string>
+    <string name="alex_word_fix_popup">Tap a swiped word: show alternatives</string>
+    <string name="alex_word_fix_popup_subtitle">Tapping a swiped word in the text shows a popup above it with the other words the swipe offered</string>
 </resources>

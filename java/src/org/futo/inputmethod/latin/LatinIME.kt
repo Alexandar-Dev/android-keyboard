@@ -663,6 +663,16 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
         uixManager.onInputFinishing()
     }
 
+    // alex: polozaj reci u tekstu (za prozorcic sa swipe alternativama)
+    override fun onUpdateCursorAnchorInfo(cursorAnchorInfo: android.view.inputmethod.CursorAnchorInfo?) {
+        super.onUpdateCursorAnchorInfo(cursorAnchorInfo)
+        if(cursorAnchorInfo != null) {
+            try {
+                org.futo.inputmethod.latin.uix.alex.WordFixPopup.onCursorAnchor(cursorAnchorInfo, composeView)
+            } catch(_: Exception) { }
+        }
+    }
+
     override fun onUpdateSelection(
         oldSelStart: Int,
         oldSelEnd: Int,
@@ -762,6 +772,16 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
             if(isInputModal || latinIMELegacy.mKeyboardSwitcher?.isShowingMoreKeysPanel == true) {
                 touchableInsets = Insets.TOUCHABLE_INSETS_REGION
                 touchableRegion.set(0, 0, composeView!!.width, composeView!!.height)
+            } else {
+                // alex: prozorcic sa swipe alternativama iznad reci u tekstu prima tap
+                val popup = org.futo.inputmethod.latin.uix.alex.WordFixPopup.rect
+                if(popup != null && !popup.isEmpty) {
+                    if(touchableInsets != Insets.TOUCHABLE_INSETS_REGION) {
+                        touchableInsets = Insets.TOUCHABLE_INSETS_REGION
+                        touchableRegion.set(0, visibleTopInsets.coerceAtLeast(0), composeView!!.width, viewHeight)
+                    }
+                    touchableRegion.op(popup, android.graphics.Region.Op.UNION)
+                }
             }
         })
     }

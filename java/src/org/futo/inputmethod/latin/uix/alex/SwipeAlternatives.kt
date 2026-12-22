@@ -38,6 +38,23 @@ object SwipeAlternatives {
     fun altsFor(word: String): List<String> =
         entries.lastOrNull { it.word == word }?.alts ?: emptyList()
 
+    /**
+     * za tap na rec u tekstu: alternative najnovijeg swipe-a te reci (prvo tacno ista, pa bez obzira
+     * na velika slova), sa velikim pocetnim slovom ako ga rec u tekstu ima
+     */
+    @JvmStatic
+    @Synchronized
+    fun altsForTapped(word: String): List<String> {
+        if (word.isBlank()) return emptyList()
+        val e = entries.lastOrNull { it.word == word }
+            ?: entries.lastOrNull { it.word.equals(word, ignoreCase = true) }
+            ?: return emptyList()
+        val cap = word[0].isUpperCase()
+        return e.alts.map { a ->
+            if (cap && a.isNotEmpty() && a[0].isLowerCase()) a.replaceFirstChar { it.titlecase() } else a
+        }.filter { it != word }.distinctBy { it.lowercase() }
+    }
+
     /** redovi "rec: alt1, alt2" za reci koje se nalaze u tekstu (najnovije prvo), ili null */
     @JvmStatic
     @Synchronized
