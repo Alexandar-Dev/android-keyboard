@@ -7,9 +7,12 @@ object SwipeAlternatives {
     private const val MAX = 150
     private const val MAX_LINES = 40
 
-    private data class Entry(val word: String, val alts: List<String>)
+    private data class Entry(val word: String, val alts: List<String>, val prev: String? = null)
 
     private val entries = ArrayDeque<Entry>()
+
+    /** redo u prozorcicu: rec vracena undo-om (mala slova) -> rec koja je bila pre undo-a */
+    private val redo = HashMap<String, String>()
 
     @JvmStatic
     @Synchronized
@@ -65,15 +68,46 @@ object SwipeAlternatives {
         if (picked.isBlank()) return
         val near = try { DictCandidates.nearWords(picked) } catch (_: Exception) { emptyList() }
         synchronized(this) {
+            redo.remove(shown.lowercase()) // novi izbor brise redo
             val old = (entries.lastOrNull { it.word == shown }
                 ?: entries.lastOrNull { it.word.equals(shown, ignoreCase = true) })?.alts ?: emptyList()
             val alts = (near.take(3) + shown + old)
                 .filter { it.isNotBlank() && !it.equals(picked, ignoreCase = true) }
                 .distinctBy { it.lowercase() }.take(4)
             if (alts.isEmpty()) return
-            entries.addLast(Entry(picked, alts))
+            entries.addLast(Entry(picked, alts, shown))
             while (entries.size > MAX) entries.removeFirst()
         }
+    }
+
+    /** undo u prozorcicu: [from] zamenjeno sa [to] - posle tap na [to] nudi redo na [from] */
+    @JvmStatic
+    @Synchronized
+    fun undone(from: String, to: String) {
+        if (from.isBlank() || to.isBlank()) return
+        redo[to.lowercase()] = from
+        if (redo.size > MAX) redo.remove(redo.keys.first())
+    }
+
+    /** redo u prozorcicu: rec koja je stajala pre undo-a, ili null */
+    @JvmStatic
+    @Synchronized
+    fun redoForTapped(word: String): String? {
+        if (word.isBlank()) return null
+        val r = redo[word.lowercase()]?.takeIf { it.isNotBlank() && !it.equals(word, ignoreCase = true) } ?: return null
+        return if (word[0].isUpperCase() && r[0].isLowerCase()) r.replaceFirstChar { it.titlecase() } else r
+    }
+
+    /** za undo u prozorcicu: rec koja je stajala pre izbora [word] (null = originalni swipe) */
+    @JvmStatic
+    @Synchronized
+    fun prevForTapped(word: String): String? {
+        if (word.isBlank()) return null
+        val e = entries.lastOrNull { it.word == word }
+            ?: entries.lastOrNull { it.word.equals(word, ignoreCase = true) }
+            ?: return null
+        val p = e.prev?.takeIf { it.isNotBlank() && it != word } ?: return null
+        return if (word[0].isUpperCase() && p[0].isLowerCase()) p.replaceFirstChar { it.titlecase() } else p
     }
 
     /** redovi "rec: alt1, alt2" za reci koje se nalaze u tekstu (najnovije prvo), ili null */

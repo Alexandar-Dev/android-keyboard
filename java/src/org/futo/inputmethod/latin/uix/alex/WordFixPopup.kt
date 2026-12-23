@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
@@ -59,7 +60,7 @@ import org.futo.inputmethod.latin.SuggestedWords.SuggestedWordInfo
 import kotlin.math.roundToInt
 
 object WordFixPopup {
-    data class Data(val word: String, val alts: List<String>, val id: Long, val bottom: Boolean)
+    data class Data(val word: String, val alts: List<String>, val id: Long, val bottom: Boolean, val prev: String? = null, val next: String? = null)
 
     /** polozaj reci u prozoru tastature (px) */
     data class Anchor(val left: Float, val top: Float, val bottom: Float)
@@ -88,11 +89,13 @@ object WordFixPopup {
         }
         val cur = data.value
         val bottom = SpaceMenu.wordFixBottom
-        if (cur != null && cur.word == word && cur.alts == alts && cur.bottom == bottom) return true
+        val prev = SwipeAlternatives.prevForTapped(word)
+        val next = SwipeAlternatives.redoForTapped(word)
+        if (cur != null && cur.word == word && cur.alts == alts && cur.bottom == bottom && cur.prev == prev && cur.next == next) return true
         anchor.value = null
         waitingAnchor = !bottom
         shownAt = if (bottom) "dole" else "?"
-        data.value = Data(word, alts, System.nanoTime(), bottom)
+        data.value = Data(word, alts, System.nanoTime(), bottom, prev, next)
         return true
     }
 
@@ -270,6 +273,50 @@ fun WordFixPopupView(
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             Text(d.word, fontSize = 17.sp, fontStyle = FontStyle.Italic, color = onSurface.copy(alpha = 0.55f))
+        }
+        // undo: vrati rec koja je stajala pre poslednjeg izbora
+        val prev = d.prev
+        val next = d.next
+        if (prev != null || next != null) Sep(sepColor)
+        if (prev != null) {
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(9.dp))
+                    .clickable {
+                        onLog("tap na rec vraceno: ${d.word} -> $prev (prozorcic: ${WordFixPopup.shownAt})")
+                        WordFixPopup.hide()
+                        SwipeAlternatives.undone(d.word, prev)
+                        onPick(prev)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.ui.res.painterResource(org.futo.inputmethod.latin.R.drawable.undo),
+                    contentDescription = prev,
+                    tint = onSurface.copy(alpha = 0.8f),
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+        // redo: posle slucajnog undo-a vrati rec koja je bila
+        if (next != null) {
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(9.dp))
+                    .clickable {
+                        onLog("tap na rec redo: ${d.word} -> $next (prozorcic: ${WordFixPopup.shownAt})")
+                        WordFixPopup.hide()
+                        onPick(next)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.ui.res.painterResource(org.futo.inputmethod.latin.R.drawable.redo),
+                    contentDescription = next,
+                    tint = onSurface.copy(alpha = 0.8f),
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
     }
 
