@@ -2884,6 +2884,18 @@ public final class InputLogic {
                 org.futo.inputmethod.latin.uix.alex.WordFixPopup.hide();
                 return;
             }
+            // kursor na kraju poslednje reci u tekstu (otvaranje polja, nastavak pisanja): bez liste i
+            // bez podvlacenja - tap na samu rec stavlja kursor u nju, pa tada radi normalno
+            // (osim kad je lista vec otvorena za tu rec - npr. posle skoka kursora na kraj)
+            if (!mWordComposer.isCursorFrontOrMiddleOfComposingWord()
+                    && !mWordComposer.getTypedWord().equals(
+                            org.futo.inputmethod.latin.uix.alex.WordFixPopup.currentWord())) {
+                final CharSequence after = mConnection.getTextAfterCursor(1, 0);
+                if (after == null || after.length() == 0) {
+                    org.futo.inputmethod.latin.uix.alex.WordFixPopup.hide();
+                    return;
+                }
+            }
             // drugi tap na istu rec dok je lista otvorena: kursor ostaje tacno gde je tapnuto
             final boolean alexSecondTap = mWordComposer.getTypedWord().equals(
                     org.futo.inputmethod.latin.uix.alex.WordFixPopup.currentWord());
