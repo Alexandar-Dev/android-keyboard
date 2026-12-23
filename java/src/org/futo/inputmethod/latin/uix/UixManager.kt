@@ -714,6 +714,7 @@ class UixManager(private val latinIME: LatinIME) {
             }
 
             if(actionBarShown.value || inlineSuggestions.isNotEmpty()) {
+              Box { // alex: sloj za tapnutu rec (Dole lista / Gore prazno) preko trake
                 ActionBar(
                     suggestedWordsOrNull,
                     suggestionStripListener,
@@ -746,6 +747,11 @@ class UixManager(private val latinIME: LatinIME) {
                     needToUseExpandableSuggestionUi = needToUseExpandableSuggestionUi,
                     loading = latinIME.imeManager.isImeLoading()
                 )
+                if(!needToUseExpandableSuggestionUi) {
+                    org.futo.inputmethod.latin.uix.alex.WordFixStripLayer(
+                        Modifier.matchParentSize(), suggestedWordsOrNull, alexWordFixPick, alexWordFixLog)
+                }
+              }
             }
 
             // alex: red za sledecu rec posle swipe-a (u kliznom rezimu ide ispod kliznih predloga, vidi dole)
@@ -1343,6 +1349,10 @@ class UixManager(private val latinIME: LatinIME) {
                                 keyboardHeight = (latinIME.size.value?.height ?: kbHeight.intValue) + with(LocalDensity.current) { navBarHeight().toPx().toInt() },
                                 expandableSuggestionCfg = expandableSuggestionCfg.value
                             )
+                            // alex: sloj za tapnutu rec preko klizne trake (Dole lista / Gore prazno)
+                            org.futo.inputmethod.latin.uix.alex.WordFixStripLayer(
+                                Modifier.align(Alignment.TopCenter).fillMaxWidth().height(ActionBarHeight),
+                                suggestedWords.value, alexWordFixPick, alexWordFixLog)
                             // alex: red za sledecu rec ispod kliznih predloga
                             if(alexNextRowOn) {
                                 Box(Modifier.align(Alignment.TopStart).fillMaxWidth()
