@@ -2909,7 +2909,7 @@ public final class InputLogic {
                     final int before = typed.offsetByCodePoints(0,
                             Math.min(mWordComposer.sizeBeforeCursor(), typed.codePointCount(0, typed.length())));
                     final int wStart = curPos - before;
-                    org.futo.inputmethod.latin.uix.alex.WordFixPopup.setOnHideHook(mAlexClearUnderline);
+                    org.futo.inputmethod.latin.uix.alex.WordFixPopup.setOnHideHook(() -> mConnection.alexClearUnderline()); // skida podvlacenje (poziva WordFixPopup.hide)
                     mConnection.alexShowUnderline(wStart, wStart + typed.length());
                 }
                 mConnection.requestCursorUpdates(false /* enableMonitor */, true /* immediate */);
@@ -3225,9 +3225,6 @@ public final class InputLogic {
      * @param stepOverWords Whether to ignore the magnitude of steps and step over full words
      * @param select Whether or not to start/continue selection
      */
-    // alex: skidanje vidljivog podvlacenja tapnute reci (poziva WordFixPopup.hide)
-    private final Runnable mAlexClearUnderline = () -> this.mConnection.alexClearUnderline();
-
     // alex: kad je tastatura sama pomerila kursor (drzanje razmaka) - tada nema prozorcica ni skoka na kraj reci
     private long mAlexKeyboardMovedCursorAt = 0;
 
