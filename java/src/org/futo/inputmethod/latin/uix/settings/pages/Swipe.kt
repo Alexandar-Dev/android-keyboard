@@ -321,6 +321,8 @@ val SwipeMenu = UserSettingsMenu(
             key = org.futo.inputmethod.latin.uix.alex.SpaceMenu.PREF_WORD_FIX_POPUP,
             default = {true},
         ),
+        // alex: gde su ponude za tapnutu rec: gore (prozorcic) ili dole (traka)
+        UserSetting(name = R.string.alex_word_fix_place) { org.futo.inputmethod.latin.uix.alex.WordFixPlaceSetting() },
 
         // alex: Transformer swipe (premesteno iz Advanced Parameters)
         userSettingDecorationOnly {

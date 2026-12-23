@@ -134,5 +134,8 @@
     <string name="alex_swipe_backspace_letters">Backspace posle swipe-a: slovo po slovo</string>
     <string name="alex_swipe_backspace_letters_subtitle">Kad je isključeno, prvi backspace posle swipe-a briše celu reč</string>
     <string name="alex_word_fix_popup">Tap na svajpovanu reč: ponudi zamene</string>
-    <string name="alex_word_fix_popup_subtitle">Tap na svajpovanu reč u tekstu otvara prozorčić iznad nje sa drugim rečima koje je swipe ponudio</string>
+    <string name="alex_word_fix_popup_subtitle">Tap na svajpovanu reč u tekstu nudi druge reči koje je swipe ponudio, zajedno sa običnim predlozima</string>
+    <string name="alex_word_fix_place">Gde da budu ponude</string>
+    <string name="alex_word_fix_up">Gore: prozorčić iznad reči</string>
+    <string name="alex_word_fix_down">Dole: u traci predloga</string>
 </resources>

@@ -1390,9 +1390,11 @@ class UixManager(private val latinIME: LatinIME) {
                     floatingPreeditText, floatingPreeditEditing)
             }
 
-            // alex: tap na svajpovanu rec -> prozorcic sa alternativama iznad reci
+            // alex: tap na svajpovanu rec -> spojena lista (gore prozorcic iznad reci / dole preko trake)
             org.futo.inputmethod.latin.uix.alex.WordFixPopupView(
-                floatingPreeditPosition.value, alexWordFixPick, alexWordFixLog)
+                floatingPreeditPosition.value, suggestedWords.value,
+                latinIME.sizingCalculator.calculateSuggestionBarHeightDp().dp,
+                alexWordFixPick, alexWordFixLog)
         }
     }
 

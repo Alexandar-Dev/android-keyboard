@@ -1,6 +1,12 @@
 package org.futo.inputmethod.latin.uix.alex
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -136,4 +142,34 @@ fun SwipeLogSettings() {
                 }
             }
         ) { }
+}
+
+// alex: ponude za tapnutu rec - gore (prozorcic iznad reci) ili dole (u traci); sivo kad je iskljuceno
+@Composable
+fun WordFixPlaceSetting() {
+    val on = org.futo.inputmethod.latin.uix.settings.useSharedPrefsBool(SpaceMenu.PREF_WORD_FIX_POPUP, true)
+    val bottom = org.futo.inputmethod.latin.uix.settings.useSharedPrefsBool(SpaceMenu.PREF_WORD_FIX_BOTTOM, false)
+    androidx.compose.foundation.layout.Column(
+        androidx.compose.ui.Modifier
+            .padding(start = 78.dp, end = 16.dp, bottom = 8.dp)
+            .alpha(if (on.value) 1f else 0.4f)
+    ) {
+        listOf(false to R.string.alex_word_fix_up, true to R.string.alex_word_fix_down).forEach { (v, name) ->
+            androidx.compose.foundation.layout.Row(
+                androidx.compose.ui.Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = on.value) { bottom.setValue(v) }
+                    .padding(vertical = 6.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                androidx.compose.material3.RadioButton(selected = bottom.value == v, onClick = null, enabled = on.value)
+                androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.width(12.dp))
+                androidx.compose.material3.Text(
+                    stringResource(name),
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
+                )
+            }
+        }
+    }
 }

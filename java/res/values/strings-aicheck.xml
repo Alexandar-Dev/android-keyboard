@@ -133,5 +133,8 @@
     <string name="alex_swipe_backspace_letters">Backspace after swipe: letter by letter</string>
     <string name="alex_swipe_backspace_letters_subtitle">When off, the first backspace after a swipe deletes the whole word</string>
     <string name="alex_word_fix_popup">Tap a swiped word: show alternatives</string>
-    <string name="alex_word_fix_popup_subtitle">Tapping a swiped word in the text shows a popup above it with the other words the swipe offered</string>
+    <string name="alex_word_fix_popup_subtitle">Tapping a swiped word in the text shows the other words the swipe offered, together with the usual suggestions</string>
+    <string name="alex_word_fix_place">Where to show the alternatives</string>
+    <string name="alex_word_fix_up">Up: popup above the word</string>
+    <string name="alex_word_fix_down">Down: in the suggestion strip</string>
 </resources>

@@ -1,6 +1,8 @@
 package org.futo.inputmethod.latin.uix.alex
 
-// alex: tap na svajpovanu rec u tekstu -> prozorcic iznad reci sa onim sto je swipe jos ponudio.
+// alex: tap na svajpovanu rec u tekstu -> spojena lista: swipe alternative (i lanac), pa FUTO predlozi
+// iz trake, pa sivi original. Gore = prozorcic iznad reci (traka prazna dok je otvoren);
+// Dole = ista lista preko trake predloga (Swipe meni -> "Gde da budu ponude").
 // Polozaj reci daje aplikacija (CursorAnchorInfo); ako ga ne da, prozorcic stoji iznad trake.
 // Tap na predlog zamenjuje rec (isto kao tap u traci), tap na sivi original samo zatvara.
 
@@ -11,6 +13,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -26,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,17 +46,20 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import org.futo.inputmethod.latin.Dictionary
+import org.futo.inputmethod.latin.SuggestedWords
 import org.futo.inputmethod.latin.SuggestedWords.SuggestedWordInfo
 import kotlin.math.roundToInt
 
 object WordFixPopup {
-    data class Data(val word: String, val alts: List<String>, val id: Long)
+    data class Data(val word: String, val alts: List<String>, val id: Long, val bottom: Boolean)
 
     /** polozaj reci u prozoru tastature (px) */
     data class Anchor(val left: Float, val top: Float, val bottom: Float)
@@ -77,11 +87,12 @@ object WordFixPopup {
             return false
         }
         val cur = data.value
-        if (cur != null && cur.word == word && cur.alts == alts) return true
+        val bottom = SpaceMenu.wordFixBottom
+        if (cur != null && cur.word == word && cur.alts == alts && cur.bottom == bottom) return true
         anchor.value = null
-        waitingAnchor = true
-        shownAt = "?"
-        data.value = Data(word, alts, System.nanoTime())
+        waitingAnchor = !bottom
+        shownAt = if (bottom) "dole" else "?"
+        data.value = Data(word, alts, System.nanoTime(), bottom)
         return true
     }
 
@@ -112,6 +123,27 @@ object WordFixPopup {
         anchor.value = Anchor(rr.left - loc[0], rr.top - loc[1], rr.bottom - loc[1])
     }
 
+    /** FUTO predlozi iz trake za [d] (samo ako su za tu rec, bez duplikata i bez emodzija) */
+    fun futoWords(d: Data, sw: SuggestedWords?): List<String> {
+        if (sw == null || sw.isPrediction) return emptyList()
+        val list = sw.mSuggestedWordInfoList
+        val forThisWord = (sw.mTypedWordInfo?.mWord?.equals(d.word, ignoreCase = true) == true) ||
+            list.any { it.mWord.equals(d.word, ignoreCase = true) }
+        if (!forThisWord) return emptyList()
+        val seen = HashSet<String>()
+        seen.add(d.word.lowercase())
+        d.alts.forEach { seen.add(it.lowercase()) }
+        val out = ArrayList<String>()
+        for (info in list) {
+            if (info.kind == SuggestedWordInfo.KIND_EMOJI_SUGGESTION) continue
+            val w = info.mWord ?: continue
+            if (w.isBlank() || !seen.add(w.lowercase())) continue
+            out.add(w)
+            if (out.size >= 6) break
+        }
+        return out
+    }
+
     fun pickInfo(word: String) = SuggestedWordInfo(
         word, "", SuggestedWordInfo.MAX_SCORE, SuggestedWordInfo.KIND_CORRECTION,
         Dictionary.DICTIONARY_USER_TYPED, SuggestedWordInfo.NOT_AN_INDEX,
@@ -120,11 +152,18 @@ object WordFixPopup {
 }
 
 /**
- * [keyboardTop] = gornja ivica tastature (UixManager.floatingPreeditPosition).
+ * [keyboardTop] = gornja ivica tastature (UixManager.floatingPreeditPosition), tu pocinje traka.
+ * [suggested] = sta FUTO trenutno ima u traci, [stripHeight] = visina trake.
  * [onPick] zameni rec (isto kao tap u traci), [onLog] upis u swipe log.
  */
 @Composable
-fun WordFixPopupView(keyboardTop: LayoutCoordinates?, onPick: (String) -> Unit, onLog: (String) -> Unit) {
+fun WordFixPopupView(
+    keyboardTop: LayoutCoordinates?,
+    suggested: SuggestedWords?,
+    stripHeight: Dp,
+    onPick: (String) -> Unit,
+    onLog: (String) -> Unit
+) {
     val d = WordFixPopup.data.value
     if (d == null) {
         WordFixPopup.rect = null
@@ -136,7 +175,7 @@ fun WordFixPopupView(keyboardTop: LayoutCoordinates?, onPick: (String) -> Unit, 
         delay(200)
         timedOut = true
     }
-    if (a == null && !timedOut) return
+    if (!d.bottom && a == null && !timedOut) return
 
     val kbTop = keyboardTop?.takeIf { it.isAttached }?.positionInWindow()?.y ?: return
     val view = LocalView.current
@@ -145,11 +184,17 @@ fun WordFixPopupView(keyboardTop: LayoutCoordinates?, onPick: (String) -> Unit, 
     var size by remember(d.id) { mutableStateOf(IntSize.Zero) }
     val rootW = view.width.toFloat()
 
-    // polozaj: iznad reci; ako nema mesta gore - ispod reci; ako ne zna gde je rec - iznad trake
+    val futo = WordFixPopup.futoWords(d, suggested)
+    val futoNow by rememberUpdatedState(futo)
+
+    // polozaj: dole = preko trake; gore = iznad reci, ako nema mesta - ispod reci,
+    // ako ne zna gde je rec - iznad trake
     var at = "traka"
     var px = margin
     var py = kbTop - size.height - margin
-    if (a != null) {
+    if (d.bottom) {
+        at = "dole"; px = 0f; py = kbTop
+    } else if (a != null) {
         val x = (a.left - margin * 2).coerceIn(margin, (rootW - size.width - margin).coerceAtLeast(margin))
         val above = a.top - margin - size.height
         val below = a.bottom + margin
@@ -161,8 +206,11 @@ fun WordFixPopupView(keyboardTop: LayoutCoordinates?, onPick: (String) -> Unit, 
     }
     WordFixPopup.shownAt = at
     LaunchedEffect(d.id) {
-        delay(100) // posle merenja velicine, da u logu bude konacan polozaj
-        onLog("tap na rec: ${d.word} -> ponudjeno: ${d.alts.joinToString(", ")} (prozorcic: ${WordFixPopup.shownAt})")
+        delay(150) // posle merenja velicine i FUTO predloga, da u logu bude konacno
+        val f = futoNow
+        onLog("tap na rec: ${d.word} -> ponudjeno: ${d.alts.joinToString(", ")}" +
+            (if (f.isNotEmpty()) " | futo: ${f.joinToString(", ")}" else "") +
+            " (prozorcic: ${WordFixPopup.shownAt})")
     }
 
     DisposableEffect(d.id) {
@@ -172,62 +220,110 @@ fun WordFixPopupView(keyboardTop: LayoutCoordinates?, onPick: (String) -> Unit, 
     val primary = MaterialTheme.colorScheme.primary
     val onPrimary = MaterialTheme.colorScheme.onPrimary
     val onSurface = MaterialTheme.colorScheme.onSurface
+    val sepColor = onSurface.copy(alpha = 0.25f)
+
+    val positioned = Modifier
+        .offset { IntOffset(px.roundToInt(), py.roundToInt()) }
+        .onGloballyPositioned {
+            size = it.size
+            val b = it.boundsInWindow()
+            val r = android.graphics.Rect(b.left.toInt(), b.top.toInt(), b.right.roundToInt(), b.bottom.roundToInt())
+            if (r != WordFixPopup.rect) {
+                WordFixPopup.rect = r
+                view.post { view.requestLayout() }
+            }
+        }
+
+    val items: @Composable () -> Unit = {
+        val all = d.alts.map { it to true } + futo.map { it to false }
+        all.forEachIndexed { i, (w, fromSwipe) ->
+            if (i == d.alts.size && futo.isNotEmpty()) Sep(sepColor)
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(if (i == 0) primary else androidx.compose.ui.graphics.Color.Transparent)
+                    .clickable {
+                        onLog("tap na rec izabrano: ${d.word} -> $w (mesto ${i + 1}, " +
+                            "${if (fromSwipe) "swipe" else "futo"}, prozorcic: ${WordFixPopup.shownAt})")
+                        WordFixPopup.hide()
+                        SwipeAlternatives.chainPick(d.word, w)
+                        onPick(w)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    w, fontSize = 17.sp,
+                    fontWeight = if (i == 0) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (i == 0) onPrimary else onSurface.copy(alpha = if (fromSwipe) 1f else 0.85f)
+                )
+            }
+        }
+        Sep(sepColor)
+        // original: tap samo zatvara
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(9.dp))
+                .clickable {
+                    onLog("tap na rec zatvoreno: ${d.word}")
+                    WordFixPopup.hide()
+                }
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Text(d.word, fontSize = 17.sp, fontStyle = FontStyle.Italic, color = onSurface.copy(alpha = 0.55f))
+        }
+    }
+
+    if (d.bottom) {
+        // dole: ista lista preko trake predloga (puna sirina, visina trake, neprovidna)
+        Surface(
+            shape = RectangleShape,
+            color = org.futo.inputmethod.latin.uix.LocalKeyboardScheme.current.keyboardSurface.copy(alpha = 1f),
+            contentColor = onSurface,
+            modifier = positioned
+                .width(with(density) { rootW.toDp() })
+                .height(stripHeight)
+        ) {
+            Row(
+                Modifier.fillMaxHeight().padding(horizontal = 4.dp).horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically
+            ) { items() }
+        }
+        return
+    }
+
+    // gore: traka prazna dok je prozorcic otvoren (da iste reci ne stoje na dva mesta)
+    Surface(
+        shape = RectangleShape,
+        color = org.futo.inputmethod.latin.uix.LocalKeyboardScheme.current.keyboardSurface.copy(alpha = 1f),
+        modifier = Modifier
+            .offset { IntOffset(0, kbTop.roundToInt()) }
+            .width(with(density) { rootW.toDp() })
+            .height(stripHeight)
+    ) {}
 
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = onSurface,
         shadowElevation = 8.dp,
-        modifier = Modifier
-            .offset { IntOffset(px.roundToInt(), py.roundToInt()) }
+        modifier = positioned
             .alpha(if (size == IntSize.Zero) 0f else 1f)
             .widthIn(max = with(density) { (rootW - 2 * margin).coerceAtLeast(200f).toDp() })
-            .onGloballyPositioned {
-                size = it.size
-                val b = it.boundsInWindow()
-                val r = android.graphics.Rect(b.left.toInt(), b.top.toInt(), b.right.roundToInt(), b.bottom.roundToInt())
-                if (r != WordFixPopup.rect) {
-                    WordFixPopup.rect = r
-                    view.post { view.requestLayout() }
-                }
-            }
     ) {
         Row(
             Modifier.padding(4.dp).horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically
-        ) {
-            d.alts.forEachIndexed { i, w ->
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(if (i == 0) primary else androidx.compose.ui.graphics.Color.Transparent)
-                        .clickable {
-                            onLog("tap na rec izabrano: ${d.word} -> $w (mesto ${i + 1}, prozorcic: ${WordFixPopup.shownAt})")
-                            WordFixPopup.hide()
-                            SwipeAlternatives.chainPick(d.word, w)
-                            onPick(w)
-                        }
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                ) {
-                    Text(
-                        w, fontSize = 17.sp,
-                        fontWeight = if (i == 0) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (i == 0) onPrimary else onSurface
-                    )
-                }
-            }
-            // original: tap samo zatvara
-            Box(
-                Modifier
-                    .clip(RoundedCornerShape(9.dp))
-                    .clickable {
-                        onLog("tap na rec zatvoreno: ${d.word}")
-                        WordFixPopup.hide()
-                    }
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-            ) {
-                Text(d.word, fontSize = 17.sp, fontStyle = FontStyle.Italic, color = onSurface.copy(alpha = 0.55f))
-            }
-        }
+        ) { items() }
     }
+}
+
+@Composable
+private fun Sep(color: androidx.compose.ui.graphics.Color) {
+    Box(
+        Modifier
+            .padding(horizontal = 3.dp)
+            .width(1.dp)
+            .height(22.dp)
+            .background(color)
+    )
 }
