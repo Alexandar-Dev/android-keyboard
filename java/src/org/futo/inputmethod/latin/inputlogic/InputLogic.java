@@ -2893,6 +2893,9 @@ public final class InputLogic {
                     final int end = mConnection.getExpectedSelectionStart() - before + typed.length();
                     if (end >= 0 && mConnection.setSelection(end, end)) {
                         mWordComposer.setCursorPositionWithinWord(mWordComposer.size());
+                        // pomeranje kursora skida podvlacenje -> rec ponovo podvuci (composing region)
+                        mConnection.setComposingRegion(end - typed.length(), end, typed);
+                        mConnection.send();
                     }
                 }
                 mConnection.requestCursorUpdates(false /* enableMonitor */, true /* immediate */);
