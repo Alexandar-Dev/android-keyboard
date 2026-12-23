@@ -14,6 +14,7 @@ object DictCandidates {
     private const val RARE = 60
 
     private val ROWS = listOf("qwertzuiopš", "asdfghjklčćž", "yxcvbnm")
+    private const val VOWELS = "aeiou"
     private const val LETTERS = "abcčćdđefghijklmnopqrsštuvwxyzž"
     private val DIAC = mapOf(
         's' to "š", 'š' to "s", 'c' to "čć", 'č' to "cć", 'ć' to "cč",
@@ -83,6 +84,14 @@ object DictCandidates {
                 val ch = w.toCharArray(); ch[i] = a; ch[j] = b
                 add(String(ch), ka + kb)
             }
+        }
+        // samoglasnik umesto samoglasnika (pravopis, ne tasteri: premere -> primere), cena 2
+        for (i in w.indices) if (w[i] in VOWELS) for (v in VOWELS) if (v != w[i])
+            add(w.substring(0, i) + v + w.substring(i + 1), 2)
+        // brisanje jednog slova + kvacica (komisija -> komšija), cena 1
+        for (i in w.indices) {
+            val d = w.removeRange(i, i + 1)
+            for (j in d.indices) for (s in DIAC[d[j]] ?: "") add(d.substring(0, j) + s + d.substring(j + 1), 1)
         }
         val found = ArrayList<Triple<String, Int, Int>>()
         for ((c, k) in cost) {

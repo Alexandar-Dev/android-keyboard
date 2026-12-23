@@ -89,7 +89,10 @@ object WordFixPopup {
     fun show(word: String): Boolean {
         // svajpovana rec: sta je swipe jos ponudio; ostale (otkucane, izabrane iz predloga): reci
         // iz recnika blizu po tasterima
-        val swipeAlts = SwipeAlternatives.altsForTapped(word).ifEmpty { DictCandidates.nearWords(word).take(4) }
+        // (i svajpovana dobija 2 slicne reci - swipe ne ponudi uvek pravu: komisija -> komšija)
+        val swipeAlts = SwipeAlternatives.altsForTapped(word).let { sw ->
+            if (sw.isEmpty()) DictCandidates.nearWords(word).take(4) else sw + DictCandidates.nearWords(word).take(2)
+        }
         // na pocetak: ista rec sa drugim kvacicama (Oče -> Oće), pa drugi oblici iste reci
         // (biću -> biće); samo reci koje postoje u recniku i nisu retke
         val alts = (DictCandidates.diacriticVariants(word) + DictCandidates.otherForms(word) + swipeAlts)
