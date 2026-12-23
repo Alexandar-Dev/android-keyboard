@@ -3226,7 +3226,7 @@ public final class InputLogic {
      * @param select Whether or not to start/continue selection
      */
     // alex: skidanje vidljivog podvlacenja tapnute reci (poziva WordFixPopup.hide)
-    private final Runnable mAlexClearUnderline = () -> mConnection.alexClearUnderline();
+    private final Runnable mAlexClearUnderline = () -> this.mConnection.alexClearUnderline();
 
     // alex: kad je tastatura sama pomerila kursor (drzanje razmaka) - tada nema prozorcica ni skoka na kraj reci
     private long mAlexKeyboardMovedCursorAt = 0;
