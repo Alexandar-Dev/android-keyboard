@@ -132,9 +132,11 @@
     <string name="alex_two_hand_swipe_subtitle">Holding a letter does not open extra letters, so one finger can wait while the other swipes</string>
     <string name="alex_swipe_backspace_letters">Backspace after swipe: letter by letter</string>
     <string name="alex_swipe_backspace_letters_subtitle">When off, the first backspace after a swipe deletes the whole word</string>
-    <string name="alex_word_fix_popup">Tap a swiped word: show alternatives</string>
-    <string name="alex_word_fix_popup_subtitle">Tapping a swiped word in the text shows the other words the swipe offered, together with the usual suggestions</string>
+    <string name="alex_word_fix_popup">Tap a word: show alternatives</string>
+    <string name="alex_word_fix_popup_subtitle">Tapping a word in the text offers replacements: other swipe words (or similar words), forms and diacritics, together with the usual suggestions</string>
     <string name="alex_word_fix_place">Where to show the alternatives</string>
     <string name="alex_word_fix_up">Up: popup above the word</string>
     <string name="alex_word_fix_down">Down: in the suggestion strip</string>
+    <string name="alex_word_fix_cursor_end">Tap moves the cursor to the end of the word</string>
+    <string name="alex_word_fix_underline">Underline the word being changed</string>
 </resources>

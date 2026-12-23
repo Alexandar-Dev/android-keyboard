@@ -654,6 +654,7 @@ class UixManager(private val latinIME: LatinIME) {
 
     private fun onActionActivatedInternal(rawAction: Action, skipOverride: Boolean = false) {
         resizers.hideResizer()
+        org.futo.inputmethod.latin.uix.alex.WordFixPopup.hide() // alex: skini podvlacenje pre akcije (paste, AI...)
 
         val action = if(skipOverride)
             rawAction

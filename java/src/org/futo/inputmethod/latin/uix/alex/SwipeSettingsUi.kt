@@ -154,6 +154,7 @@ fun WordFixPlaceSetting() {
             .padding(start = 78.dp, end = 16.dp, bottom = 8.dp)
             .alpha(if (on.value) 1f else 0.4f)
     ) {
+        val cursorEnd = org.futo.inputmethod.latin.uix.settings.useSharedPrefsBool(SpaceMenu.PREF_WORD_FIX_CURSOR_END, true)
         listOf(false to R.string.alex_word_fix_up, true to R.string.alex_word_fix_down).forEach { (v, name) ->
             androidx.compose.foundation.layout.Row(
                 androidx.compose.ui.Modifier
@@ -170,6 +171,38 @@ fun WordFixPlaceSetting() {
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
                 )
             }
+        }
+        val underline = org.futo.inputmethod.latin.uix.settings.useSharedPrefsBool(SpaceMenu.PREF_WORD_FIX_UNDERLINE, true)
+        // dve kvacice: podvlacenje reci i kursor na kraj (iskljuceno = gde je tapnuto, kao ranije)
+        androidx.compose.foundation.layout.Row(
+            androidx.compose.ui.Modifier
+                .fillMaxWidth()
+                .clickable(enabled = on.value) { cursorEnd.setValue(!cursorEnd.value) }
+                .padding(vertical = 6.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            androidx.compose.material3.Checkbox(checked = cursorEnd.value, onCheckedChange = null, enabled = on.value)
+            androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.width(12.dp))
+            androidx.compose.material3.Text(
+                stringResource(R.string.alex_word_fix_cursor_end),
+                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
+            )
+        }
+                androidx.compose.foundation.layout.Row(
+            androidx.compose.ui.Modifier
+                .fillMaxWidth()
+                .clickable(enabled = on.value) { underline.setValue(!underline.value) }
+                .padding(vertical = 6.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            androidx.compose.material3.Checkbox(checked = underline.value, onCheckedChange = null, enabled = on.value)
+            androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.width(12.dp))
+            androidx.compose.material3.Text(
+                stringResource(R.string.alex_word_fix_underline),
+                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
+            )
         }
     }
 }

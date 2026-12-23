@@ -80,14 +80,16 @@ object WordFixPopup {
     @JvmStatic
     val isShown: Boolean get() = data.value != null
 
+    /** rec za koju je lista sada otvorena, ili null */
+    @JvmStatic
+    fun currentWord(): String? = data.value?.word
+
     /** kursor je usao u [word]: prikazi prozorcic ako za tu rec postoje swipe alternative */
     @JvmStatic
     fun show(word: String): Boolean {
-        val swipeAlts = SwipeAlternatives.altsForTapped(word)
-        if (swipeAlts.isEmpty()) {
-            hide()
-            return false
-        }
+        // svajpovana rec: sta je swipe jos ponudio; ostale (otkucane, izabrane iz predloga): reci
+        // iz recnika blizu po tasterima
+        val swipeAlts = SwipeAlternatives.altsForTapped(word).ifEmpty { DictCandidates.nearWords(word).take(4) }
         // na pocetak: ista rec sa drugim kvacicama (Oče -> Oće), pa drugi oblici iste reci
         // (biću -> biće); samo reci koje postoje u recniku i nisu retke
         val alts = (DictCandidates.diacriticVariants(word) + DictCandidates.otherForms(word) + swipeAlts)
@@ -109,8 +111,12 @@ object WordFixPopup {
         return true
     }
 
+    /** InputLogic: skida vidljivo podvlacenje reci (pre svake izmene teksta) */
+    @JvmStatic var onHideHook: Runnable? = null
+
     @JvmStatic
     fun hide() {
+        try { onHideHook?.run() } catch (_: Exception) { }
         waitingAnchor = false
         if (data.value != null) data.value = null
         if (anchor.value != null) anchor.value = null

@@ -2884,9 +2884,13 @@ public final class InputLogic {
                 org.futo.inputmethod.latin.uix.alex.WordFixPopup.hide();
                 return;
             }
+            // drugi tap na istu rec dok je lista otvorena: kursor ostaje tacno gde je tapnuto
+            final boolean alexSecondTap = mWordComposer.getTypedWord().equals(
+                    org.futo.inputmethod.latin.uix.alex.WordFixPopup.currentWord());
             if (org.futo.inputmethod.latin.uix.alex.WordFixPopup.show(mWordComposer.getTypedWord())) {
                 // tap na rec: kursor na kraj reci (rec ostaje podvucena), ne u sredinu
-                if (mWordComposer.isCursorFrontOrMiddleOfComposingWord()) {
+                if (org.futo.inputmethod.latin.uix.alex.SpaceMenu.wordFixCursorEnd && !alexSecondTap
+                        && mWordComposer.isCursorFrontOrMiddleOfComposingWord()) {
                     final String typed = mWordComposer.getTypedWord();
                     final int before = typed.offsetByCodePoints(0,
                             Math.min(mWordComposer.sizeBeforeCursor(), typed.codePointCount(0, typed.length())));
@@ -2897,6 +2901,16 @@ public final class InputLogic {
                         mConnection.setComposingRegion(end - typed.length(), end, typed);
                         mConnection.send();
                     }
+                }
+                // vidljivo podvlacenje u aplikaciji (dok je lista otvorena)
+                if (org.futo.inputmethod.latin.uix.alex.SpaceMenu.wordFixUnderline) {
+                    final String typed = mWordComposer.getTypedWord();
+                    final int curPos = mConnection.getExpectedSelectionStart();
+                    final int before = typed.offsetByCodePoints(0,
+                            Math.min(mWordComposer.sizeBeforeCursor(), typed.codePointCount(0, typed.length())));
+                    final int wStart = curPos - before;
+                    org.futo.inputmethod.latin.uix.alex.WordFixPopup.setOnHideHook(mAlexClearUnderline);
+                    mConnection.alexShowUnderline(wStart, wStart + typed.length());
                 }
                 mConnection.requestCursorUpdates(false /* enableMonitor */, true /* immediate */);
             }
@@ -3211,6 +3225,9 @@ public final class InputLogic {
      * @param stepOverWords Whether to ignore the magnitude of steps and step over full words
      * @param select Whether or not to start/continue selection
      */
+    // alex: skidanje vidljivog podvlacenja tapnute reci (poziva WordFixPopup.hide)
+    private final Runnable mAlexClearUnderline = () -> mConnection.alexClearUnderline();
+
     // alex: kad je tastatura sama pomerila kursor (drzanje razmaka) - tada nema prozorcica ni skoka na kraj reci
     private long mAlexKeyboardMovedCursorAt = 0;
 

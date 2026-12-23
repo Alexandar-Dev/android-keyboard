@@ -1387,6 +1387,27 @@ public final class RichInputConnection implements PrivateCommandPerformer {
         return mCommittedTextBeforeComposingText;
     }
 
+    // alex: tap na rec - vidljivo podvlacenje samo dok je lista otvorena. FUTO wrapper ne salje composing
+    // aplikaciji (zbog bagova), pa se region postavlja direktno na pravu vezu aplikacije, a skida se
+    // (finishComposingText) pre svake izmene teksta (WordFixPopup.hide).
+    private InputConnection mAlexUnderlineTarget = null;
+
+    public void alexShowUnderline(final int start, final int end) {
+        try {
+            final InputConnection t = (mIC instanceof InputConnectionInternalComposingWrapper)
+                    ? ((InputConnectionInternalComposingWrapper) mIC).getMTarget() : null;
+            if (t == null || start < 0 || end <= start) return;
+            if (t.setComposingRegion(start, end)) mAlexUnderlineTarget = t;
+        } catch (Exception ignored) { }
+    }
+
+    public void alexClearUnderline() {
+        final InputConnection t = mAlexUnderlineTarget;
+        if (t == null) return;
+        mAlexUnderlineTarget = null;
+        try { t.finishComposingText(); } catch (Exception ignored) { }
+    }
+
     public void send() {
         if(mIC == null) return;
         if(!(mIC instanceof InputConnectionInternalComposingWrapper)) return;
