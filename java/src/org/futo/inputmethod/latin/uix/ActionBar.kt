@@ -379,7 +379,7 @@ fun RowScope.SuggestionItem(words: SuggestedWords, idx: Int, isPrimary: Boolean,
         modifier = Modifier
             .fillMaxHeight(0.66f)
             .align(CenterVertically)
-            .background(color = LocalKeyboardScheme.current.outline)
+            .background(color = LocalKeyboardScheme.current.outline.copy(alpha = 0.35f)) // alex: crta tamnija (korisnik)
             .width(1.dp)
     )
 }
