@@ -1257,6 +1257,8 @@ private fun RowScope.InlineCandidates(
     extraSpaceForFirstItem: Boolean,
 ) {
     val view = LocalView.current
+    val alexMeasurer = rememberTextMeasurer()
+    val alexStyle = suggestionStylePrimary.withCustomFont()
     val expandHeight = with(LocalDensity.current) { 120.dp.toPx().coerceAtMost(keyboardHeight / 2.0f) }
     Box(Modifier.weight(1.0f).fillMaxHeight()) {
         LazyRow(
@@ -1308,12 +1310,20 @@ private fun RowScope.InlineCandidates(
                 org.futo.inputmethod.latin.uix.alex.IncognitoChip()
             }
             itemsIndexed(wordList) { i, it ->
+                // alex: sirina = prava sirina reci + isti razmak levo/desno (FUTO procena po broju
+                // slova davala neujednacene razmake); reci sa opisom ostaju po staroj proceni
+                val alexDensity = LocalDensity.current
+                val alexW = remember(it.mWord, it.mCandidateDescription, alexStyle) {
+                    if(it.mCandidateDescription.isNullOrEmpty()) {
+                        with(alexDensity) { alexMeasurer.measure(it.mWord, alexStyle).size.width.toDp() } + ALEX_CANDIDATE_PADDING * 2
+                    } else {
+                        with(alexDensity) { measureWord(this, widths, it).toDp() }
+                    }
+                }
                 CandidateItem(Modifier.height(ActionBarHeight), it,
                     listener = suggestionStripListener,
                     last = i == wordList.size-1,
-                    width = with(LocalDensity.current) {
-                        measureWord(this, widths, it).toDp()
-                    }.coerceAtLeast(if(i == 0 && extraSpaceForFirstItem) 120.dp else 48.dp)
+                    width = alexW.coerceAtLeast(if(i == 0 && extraSpaceForFirstItem) 120.dp else 58.dp)
                 )
             }
         }
@@ -1350,6 +1360,8 @@ private fun measureWord(density: Density, widths: CachedCharacterWidthValues, wo
     }
     return (wordWidth + with(density) { 10.dp.toPx() } + extraDescWidth).coerceAtLeast(minWidth).toInt()
 }
+
+private val ALEX_CANDIDATE_PADDING = 24.dp // alex: razmak levo/desno od reci u kliznoj traci
 
 const val START_OF_CANDIDATES = 1 // The 0th element is the show/hide action bar button
 

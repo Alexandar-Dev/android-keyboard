@@ -83,7 +83,16 @@ object WordFixPopup {
     /** kursor je usao u [word]: prikazi prozorcic ako za tu rec postoje swipe alternative */
     @JvmStatic
     fun show(word: String): Boolean {
-        val alts = SwipeAlternatives.altsForTapped(word)
+        val swipeAlts = SwipeAlternatives.altsForTapped(word)
+        if (swipeAlts.isEmpty()) {
+            hide()
+            return false
+        }
+        // na pocetak: ista rec sa drugim kvacicama (Oče -> Oće), pa drugi oblici iste reci
+        // (biću -> biće); samo reci koje postoje u recniku i nisu retke
+        val alts = (DictCandidates.diacriticVariants(word) + DictCandidates.otherForms(word) + swipeAlts)
+            .filter { !it.equals(word, ignoreCase = true) }
+            .distinctBy { it.lowercase() }
         if (alts.isEmpty()) {
             hide()
             return false
@@ -320,7 +329,7 @@ private fun WordFixItems(
     val item: @Composable (String, Boolean, Boolean, () -> Unit) -> Unit = { w, first, italic, click ->
         if (strip) {
             Box(
-                Modifier.fillMaxHeight().clickable { click() }.padding(horizontal = 16.dp),
+                Modifier.fillMaxHeight().clickable { click() }.padding(horizontal = 24.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(

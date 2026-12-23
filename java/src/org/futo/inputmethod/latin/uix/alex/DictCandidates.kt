@@ -103,6 +103,80 @@ object DictCandidates {
     @JvmStatic
     fun nearWords(word: String): List<String> = try { candidates(word) } catch (_: Exception) { emptyList() }
 
+    /**
+     * tap na rec: ista rec sa drugim kvacicama (č/ć/c, š/s, ž/z, đ/d/dj) koja postoji u recniku i nije
+     * retka (f >= RARE) - "Oče" -> "Oće". Najcesce prvo, najvise [max].
+     */
+    @JvmStatic
+    fun diacriticVariants(word: String, max: Int = 2): List<String> = try {
+        val known = isWord
+        val freq = frequency
+        val w = word.lowercase()
+        if (known == null || w.length < 2 || w.length > 18) emptyList() else {
+            var forms = listOf(w)
+            for (i in w.indices) {
+                val alt = DIAC[w[i]] ?: continue
+                forms = forms.flatMap { f -> listOf(f) + alt.map { a -> f.substring(0, i) + a + f.substring(i + 1) } }
+                if (forms.size > 64) break
+            }
+            // dj <-> đ
+            val extra = ArrayList<String>()
+            for (f in forms) {
+                if (f.contains("dj")) extra.add(f.replace("dj", "đ"))
+                if (f.contains("đ")) extra.add(f.replace("đ", "dj"))
+            }
+            val cap = word.first().isUpperCase()
+            (forms + extra).asSequence().distinct().filter { it != w }
+                .filter { try { known(it) } catch (_: Exception) { false } }
+                .map { it to (try { freq?.invoke(it) ?: 0 } catch (_: Exception) { 0 }) }
+                .filter { it.second >= RARE }
+                .sortedByDescending { it.second }
+                .take(max)
+                .map { if (cap) it.first.replaceFirstChar { ch -> ch.uppercaseChar() } else it.first }
+                .toList()
+        }
+    } catch (_: Exception) { emptyList() }
+
+    // cesti nastavci (padezi, lica, vremena) za druge oblike iste reci
+    private val ENDINGS = listOf(
+        "a", "e", "i", "o", "u", "om", "em", "ama", "ima", "ih", "im", "og", "oj", "emu", "omu",
+        "m", "š", "mo", "te", "ju", "eš", "emo", "ete", "imo", "ite", "ti", "la", "li", "lo", "le",
+        "ao", "eo", "io", "uo", "ću", "ćeš", "će", "ćemo", "ćete"
+    )
+
+    /**
+     * tap na rec: drugi oblici iste reci (isti pocetak, drugi nastavak) koji postoje u recniku i nisu
+     * retki - "biću" -> "biće", "bićeš". Najcesci prvo, najvise [max].
+     * Da ne nudi besmislice (tako -> takao, kako -> kakao): oblik mora biti skoro cest kao tapnuta rec
+     * (f >= f(rec) - 60); kratke reci (<= 4 slova) menjaju samo poslednje slovo. Provereno na recniku v81.
+     */
+    @JvmStatic
+    fun otherForms(word: String, max: Int = 3): List<String> = try {
+        val known = isWord
+        val freq = frequency
+        val w = word.lowercase()
+        if (known == null || w.length < 3 || w.length > 18) emptyList() else {
+            val fw = try { freq?.invoke(w) ?: 0 } catch (_: Exception) { 0 }
+            val minF = maxOf(RARE, fw - 60)
+            val cands = LinkedHashSet<String>()
+            for (cut in 1..(if (w.length <= 4) 1 else 2)) {
+                val stem = w.dropLast(cut)
+                if (stem.length < 3) break
+                for (e in ENDINGS) cands.add(stem + e)
+            }
+            cands.remove(w)
+            val cap = word.first().isUpperCase()
+            cands.asSequence()
+                .filter { try { known(it) } catch (_: Exception) { false } }
+                .map { it to (try { freq?.invoke(it) ?: 0 } catch (_: Exception) { 0 }) }
+                .filter { it.second >= minF }
+                .sortedByDescending { it.second }
+                .take(max)
+                .map { if (cap) it.first.replaceFirstChar { ch -> ch.uppercaseChar() } else it.first }
+                .toList()
+        }
+    } catch (_: Exception) { emptyList() }
+
     /** redovi "rec: kand1, kand2" za reci iz teksta kojih nema u recniku, ili null */
     @JvmStatic
     fun hintsFor(text: String): String? {

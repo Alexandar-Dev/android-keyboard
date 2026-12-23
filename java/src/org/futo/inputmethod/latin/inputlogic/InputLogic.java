@@ -2879,7 +2879,22 @@ public final class InputLogic {
                 org.futo.inputmethod.latin.uix.alex.WordFixPopup.hide();
                 return;
             }
+            // kursor pomeren drzanjem razmaka: slobodno pomeranje, bez prozorcica
+            if (android.os.SystemClock.uptimeMillis() - mAlexKeyboardMovedCursorAt < 1500) {
+                org.futo.inputmethod.latin.uix.alex.WordFixPopup.hide();
+                return;
+            }
             if (org.futo.inputmethod.latin.uix.alex.WordFixPopup.show(mWordComposer.getTypedWord())) {
+                // tap na rec: kursor na kraj reci (rec ostaje podvucena), ne u sredinu
+                if (mWordComposer.isCursorFrontOrMiddleOfComposingWord()) {
+                    final String typed = mWordComposer.getTypedWord();
+                    final int before = typed.offsetByCodePoints(0,
+                            Math.min(mWordComposer.sizeBeforeCursor(), typed.codePointCount(0, typed.length())));
+                    final int end = mConnection.getExpectedSelectionStart() - before + typed.length();
+                    if (end >= 0 && mConnection.setSelection(end, end)) {
+                        mWordComposer.setCursorPositionWithinWord(mWordComposer.size());
+                    }
+                }
                 mConnection.requestCursorUpdates(false /* enableMonitor */, true /* immediate */);
             }
         } catch (Exception ignored) { }
@@ -3193,7 +3208,11 @@ public final class InputLogic {
      * @param stepOverWords Whether to ignore the magnitude of steps and step over full words
      * @param select Whether or not to start/continue selection
      */
+    // alex: kad je tastatura sama pomerila kursor (drzanje razmaka) - tada nema prozorcica ni skoka na kraj reci
+    private long mAlexKeyboardMovedCursorAt = 0;
+
     public void cursorLeft(int steps, boolean stepOverWords, boolean select) {
+        mAlexKeyboardMovedCursorAt = android.os.SystemClock.uptimeMillis();
         final SettingsValues settingsValues = Settings.getInstance().getCurrent();
         steps = Math.abs(steps);
         if(!mConnection.hasCursorPosition() || settingsValues.mInputAttributes.mIsCodeField) {
@@ -3222,6 +3241,7 @@ public final class InputLogic {
      * @param select Whether or not to start/continue selection
      */
     public void cursorRight(int steps, boolean stepOverWords, boolean select) {
+        mAlexKeyboardMovedCursorAt = android.os.SystemClock.uptimeMillis();
         final SettingsValues settingsValues = Settings.getInstance().getCurrent();
         steps = Math.abs(steps);
         if(!mConnection.hasCursorPosition() || settingsValues.mInputAttributes.mIsCodeField) {
