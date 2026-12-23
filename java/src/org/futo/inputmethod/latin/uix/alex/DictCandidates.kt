@@ -8,6 +8,11 @@ object DictCandidates {
     @Volatile var isWord: ((String) -> Boolean)? = null
     /** frekvencija reci u recniku, < 0 ako je nema (postavlja GeneralIME) */
     @Volatile var frequency: ((String) -> Int)? = null
+    /** frekvencija reci u recniku jezika na kojem se sada pise (najvise poverenja), -1 ako je nema */
+    @JvmStatic
+    @Volatile var frequencyInCurrentLanguage: ((String) -> Int)? = null
+    // rec iz jezika na kojem se sada pise ide ispred (engleska recenica -> engleske ispravke prve)
+    private const val LANG_BONUS = 40
 
     private const val MAX_WORDS = 15
     private const val MAX_CANDS = 6
@@ -75,16 +80,19 @@ object DictCandidates {
         for (i in 0..w.length) for (l in LETTERS) add(w.substring(0, i) + l + w.substring(i), 1)
         // 1 dalji taster (cena 2)
         for (i in w.indices) for (s in FAR[w[i]] ?: "") add(w.substring(0, i) + s + w.substring(i + 1), 2)
-        // 2 zamene slova (susedno/kvacica, a najvise jedna dalja)
-        for (i in w.indices) for (j in i + 1 until w.length) {
-            val si = subs(w[i]) + (FAR[w[i]] ?: ""); val sj = subs(w[j]) + (FAR[w[j]] ?: "")
+        // 2 zamene slova (susedno/kvacica/samoglasnik, a najvise jedna dalja)
+        fun two(farFar: Boolean) { for (i in w.indices) for (j in i + 1 until w.length) {
+            val si = subs(w[i]) + (FAR[w[i]] ?: "") + (if (w[i] in VOWELS) VOWELS else "")
+            val sj = subs(w[j]) + (FAR[w[j]] ?: "") + (if (w[j] in VOWELS) VOWELS else "")
             for (a in si) for (b in sj) {
+                if (a == w[i] || b == w[j]) continue
                 val ka = subCost(w[i], a); val kb = subCost(w[j], b)
-                if (ka == 2 && kb == 2) continue
+                if ((ka == 2 && kb == 2) != farFar) continue
                 val ch = w.toCharArray(); ch[i] = a; ch[j] = b
                 add(String(ch), ka + kb)
             }
-        }
+        } }
+        two(false)
         // samoglasnik umesto samoglasnika (pravopis, ne tasteri: premere -> primere), cena 2
         for (i in w.indices) if (w[i] in VOWELS) for (v in VOWELS) if (v != w[i])
             add(w.substring(0, i) + v + w.substring(i + 1), 2)
@@ -94,19 +102,51 @@ object DictCandidates {
             for (j in d.indices) for (s in DIAC[d[j]] ?: "") add(d.substring(0, j) + s + d.substring(j + 1), 1)
         }
         val found = ArrayList<Triple<String, Int, Int>>()
-        for ((c, k) in cost) {
-            val ok = try { known(c) } catch (_: Exception) { false }
-            if (!ok) continue
-            val f = try { freq?.invoke(c) ?: 0 } catch (_: Exception) { 0 }
-            found.add(Triple(c, k, f))
+        val checked = HashSet<String>()
+        fun collect() {
+            for ((c, k) in cost) {
+                if (!checked.add(c)) continue
+                val ok = try { known(c) } catch (_: Exception) { false }
+                if (!ok) continue
+                val f = try { freq?.invoke(c) ?: 0 } catch (_: Exception) { 0 }
+                found.add(Triple(c, k, f))
+            }
         }
+        collect()
+        // dva slova po dva tastera dalje (podrugi -> potrudi): skupo, samo kad nema dobre bliske reci
+        if (w.length <= 12 && found.none { it.second <= 2 && it.third >= 100 }) { two(true); collect() }
         val cap = word.first().isUpperCase()
         // cesta rec malo dalje moze ispred retke bliske: ocena = frekvencija - 35 po koraku
         return found.filter { it.third > minFreq }
-            .sortedByDescending { it.third - 35 * it.second }
+            .map { Triple(it.first, it.second, score(it.first, it.third, it.second)) }
+            .sortedByDescending { it.third }
             .take(MAX_CANDS)
-            .map { if (cap) it.first.replaceFirstChar { ch -> ch.uppercaseChar() } else it.first }
+            .map { (if (cap) it.first.replaceFirstChar { ch -> ch.uppercaseChar() } else it.first) to it.third }
+            .map { lastScores[it.first] = it.second; it.first }
     }
+
+    // ocene poslednje pretrage (rec -> ocena), za mesanje sa swipe alternativama
+    private val lastScores = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    private fun score(w: String, f: Int, k: Int): Int {
+        val inLang = try { (frequencyInCurrentLanguage?.invoke(w) ?: -1) >= 0 } catch (_: Exception) { false }
+        return f - 35 * k + (if (inLang) LANG_BONUS else 0)
+    }
+
+    /**
+     * tap na svajpovanu rec: swipe alternative i slicne reci iz recnika zajedno, po oceni
+     * (swipe alternativa = 1 korak, posle druge 2), da jaka rec iz recnika (čeka, boje) ne ostane na kraju
+     */
+    @JvmStatic
+    fun mixWithSwipe(word: String, swipe: List<String>, nearMax: Int = 4): List<String> = try {
+        val near = nearWords(word).take(nearMax)
+        val nearScored = near.map { it to (lastScores[it] ?: 0) }
+        val sw = swipe.mapIndexed { i, s ->
+            val f = try { frequency?.invoke(s.lowercase()) ?: -1 } catch (_: Exception) { -1 }
+            s to (if (f < 0) -100 - i else score(s.lowercase(), f, if (i < 2) 1 else 2))
+        }
+        (sw + nearScored).sortedByDescending { it.second }.map { it.first }.distinctBy { it.lowercase() }
+    } catch (_: Exception) { swipe }
 
     /** reci iz recnika blizu po tasterima za bilo koju rec (tap na rec u AI proveri) */
     @JvmStatic

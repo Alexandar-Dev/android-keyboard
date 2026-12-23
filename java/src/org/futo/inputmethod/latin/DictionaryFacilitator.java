@@ -184,6 +184,7 @@ public interface DictionaryFacilitator {
 
     // alex: frekvencija reci (za kandidate AI provere), < 0 ako je nema
     default int alexWordFrequency(final String word) { return -1; }
+    default int alexFrequencyInConfidentLanguage(final String word) { return -1; }
 
     boolean clearUserHistoryDictionary(final Context context);
 

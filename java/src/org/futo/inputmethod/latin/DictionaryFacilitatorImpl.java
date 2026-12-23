@@ -1039,6 +1039,19 @@ public class DictionaryFacilitatorImpl implements DictionaryFacilitator {
     @Override
     public int alexWordFrequency(final String word) { return getFrequency(word); }
 
+    // alex: frekvencija samo u glavnom recniku jezika na kojem se sada pise (tap na rec: taj jezik prvi)
+    @Override
+    public int alexFrequencyInConfidentLanguage(final String word) {
+        if (TextUtils.isEmpty(word)) return Dictionary.NOT_A_PROBABILITY;
+        final Locale l = getMostConfidentLocale();
+        for (DictionaryGroup g : mDictionaryGroups) {
+            if (g.mLocale == null || !g.mLocale.equals(l)) continue;
+            final Dictionary d = g.getDict(Dictionary.TYPE_MAIN);
+            return d == null ? Dictionary.NOT_A_PROBABILITY : d.getFrequency(word);
+        }
+        return Dictionary.NOT_A_PROBABILITY;
+    }
+
     private int getFrequency(final String word) {
         if (TextUtils.isEmpty(word)) {
             return Dictionary.NOT_A_PROBABILITY;

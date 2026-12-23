@@ -226,6 +226,7 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         // alex: AI provera - kandidati iz recnika za reci kojih nema
         org.futo.inputmethod.latin.uix.alex.DictCandidates.isWord = { w -> dictionaryFacilitator.isValidSuggestionWord(w) }
         org.futo.inputmethod.latin.uix.alex.DictCandidates.frequency = { w -> dictionaryFacilitator.alexWordFrequency(w) }
+        org.futo.inputmethod.latin.uix.alex.DictCandidates.frequencyInCurrentLanguage = { w -> dictionaryFacilitator.alexFrequencyInConfidentLanguage(w) }
 
         // alex: red za sledecu rec trazi predloge preko transformera
         NextWordRowState.requester = { before ->
