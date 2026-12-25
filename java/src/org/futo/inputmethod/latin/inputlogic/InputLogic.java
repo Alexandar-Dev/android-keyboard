@@ -2896,6 +2896,8 @@ public final class InputLogic {
                     return;
                 }
             }
+            // reci levo/desno od tapnute (za spajanje "ne moj" -> "nemoj")
+            alexSetNeighbors();
             // drugi tap na istu rec dok je lista otvorena: kursor ostaje tacno gde je tapnuto
             final boolean alexSecondTap = mWordComposer.getTypedWord().equals(
                     org.futo.inputmethod.latin.uix.alex.WordFixPopup.currentWord());
@@ -2926,6 +2928,62 @@ public final class InputLogic {
                 }
                 mConnection.requestCursorUpdates(false /* enableMonitor */, true /* immediate */);
             }
+        } catch (Exception ignored) { }
+    }
+
+    // alex: rec levo i desno od composing reci, ako ih od nje deli tacno jedan razmak
+    private void alexSetNeighbors() {
+        String left = null, right = null;
+        try {
+            final String typed = mWordComposer.getTypedWord();
+            final int bc = typed.offsetByCodePoints(0,
+                    Math.min(mWordComposer.sizeBeforeCursor(), typed.codePointCount(0, typed.length())));
+            final CharSequence tb = mConnection.getTextBeforeCursor(bc + 40, 0);
+            if (tb != null && tb.length() >= bc) {
+                final String s = tb.toString().substring(0, tb.length() - bc);
+                final java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:^|[^\\p{L}])(\\p{L}+) $").matcher(s);
+                if (m.find()) left = m.group(1);
+            }
+            final int ac = typed.length() - bc;
+            final CharSequence ta = mConnection.getTextAfterCursor(ac + 40, 0);
+            if (ta != null && ta.length() >= ac) {
+                final String s = ta.toString().substring(ac);
+                final java.util.regex.Matcher m = java.util.regex.Pattern.compile("^ (\\p{L}+)(?:$|[^\\p{L}])").matcher(s);
+                if (m.find()) right = m.group(1);
+            }
+        } catch (Exception ignored) { }
+        org.futo.inputmethod.latin.uix.alex.WordFixPopup.setNeighborBefore(left);
+        org.futo.inputmethod.latin.uix.alex.WordFixPopup.setNeighborAfter(right);
+        org.futo.inputmethod.latin.uix.alex.WordFixPopup.setOnMergeHook((l, r, merged) -> {
+            alexMergeWords(l, r, merged);
+            return kotlin.Unit.INSTANCE;
+        });
+    }
+
+    // alex: tap na rec -> izabrano spajanje: "ne moj" -> "nemoj" (l = rec levo ili null, r = rec desno ili null)
+    public void alexMergeWords(final String l, final String r, final String merged) {
+        try {
+            if (!mWordComposer.isComposingWord()) return;
+            final String typed = mWordComposer.getTypedWord();
+            final int bc = typed.offsetByCodePoints(0,
+                    Math.min(mWordComposer.sizeBeforeCursor(), typed.codePointCount(0, typed.length())));
+            final int wStart = mConnection.getExpectedSelectionStart() - bc;
+            final int s = l != null ? wStart - l.length() - 1 : wStart;
+            final int e = wStart + typed.length() + (r != null ? 1 + r.length() : 0);
+            final String expected = (l != null ? l + " " : "") + typed + (r != null ? " " + r : "");
+            if (s < 0) return;
+            mConnection.finishComposingText();
+            resetComposingState(true);
+            if (!mConnection.setSelection(e, e)) return;
+            final CharSequence chk = mConnection.getTextBeforeCursor(e - s, 0);
+            if (chk == null || !chk.toString().equals(expected)) return; // tekst se promenio - ne diraj
+            mConnection.beginBatchEdit();
+            mConnection.deleteTextBeforeCursor(e - s);
+            mConnection.commitText(merged, 1);
+            mConnection.endBatchEdit();
+            final SettingsValues sv = Settings.getInstance().getCurrent();
+            org.futo.inputmethod.latin.uix.alex.SwipeLog.INSTANCE.event(mImeHelper.getContext(),
+                    sv != null && alexLogAllowed(sv), "tap na rec spojeno: " + expected + " -> " + merged);
         } catch (Exception ignored) { }
     }
 

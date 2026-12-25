@@ -61,7 +61,14 @@ import org.futo.inputmethod.latin.SuggestedWords.SuggestedWordInfo
 import kotlin.math.roundToInt
 
 object WordFixPopup {
-    data class Data(val word: String, val alts: List<String>, val id: Long, val bottom: Boolean, val prev: String? = null, val next: String? = null)
+    data class Data(val word: String, val alts: List<String>, val id: Long, val bottom: Boolean, val prev: String? = null, val next: String? = null,
+                    val merges: Map<String, Pair<String?, String?>> = emptyMap())
+
+    /** InputLogic: reci levo i desno od tapnute (samo ako ih deli jedan razmak), za spajanje "ne moj" -> "nemoj" */
+    @JvmStatic var neighborBefore: String? = null
+    @JvmStatic var neighborAfter: String? = null
+    /** InputLogic: spoji (rec levo ili null, rec desno ili null, spojena rec) */
+    @JvmStatic var onMergeHook: ((String?, String?, String) -> Unit)? = null
 
     /** polozaj reci u prozoru tastature (px) */
     data class Anchor(val left: Float, val top: Float, val bottom: Float)
@@ -95,7 +102,11 @@ object WordFixPopup {
         }
         // na pocetak: ista rec sa drugim kvacicama (Oče -> Oće), pa drugi oblici iste reci
         // (biću -> biće); samo reci koje postoje u recniku i nisu retke
-        val alts = (DictCandidates.diacriticVariants(word) + DictCandidates.otherForms(word) + swipeAlts)
+        // spajanje sa susednom recju ("ne moj" -> "nemoj", "kad god" ne - kadgod nije cesta)
+        val merges = LinkedHashMap<String, Pair<String?, String?>>()
+        neighborBefore?.let { b -> DictCandidates.merged(b, word)?.let { merges[it] = Pair(b, null) } }
+        neighborAfter?.let { a -> DictCandidates.merged(word, a)?.let { merges[it] = Pair(null, a) } }
+        val alts = (merges.keys.toList() + DictCandidates.diacriticVariants(word) + DictCandidates.otherForms(word) + swipeAlts)
             .filter { !it.equals(word, ignoreCase = true) }
             .distinctBy { it.lowercase() }
         if (alts.isEmpty()) {
@@ -106,11 +117,11 @@ object WordFixPopup {
         val bottom = SpaceMenu.wordFixBottom
         val prev = SwipeAlternatives.prevForTapped(word)
         val next = SwipeAlternatives.redoForTapped(word)
-        if (cur != null && cur.word == word && cur.alts == alts && cur.bottom == bottom && cur.prev == prev && cur.next == next) return true
+        if (cur != null && cur.word == word && cur.alts == alts && cur.bottom == bottom && cur.prev == prev && cur.next == next && cur.merges == merges) return true
         anchor.value = null
         waitingAnchor = !bottom
         shownAt = if (bottom) "dole" else "?"
-        data.value = Data(word, alts, System.nanoTime(), bottom, prev, next)
+        data.value = Data(word, alts, System.nanoTime(), bottom, prev, next, merges)
         return true
     }
 
@@ -392,8 +403,14 @@ private fun WordFixItems(
             onLog("tap na rec izabrano: ${d.word} -> $w (mesto ${i + 1}, " +
                 "${if (fromSwipe) "swipe" else "futo"}, prozorcic: ${WordFixPopup.shownAt})")
             WordFixPopup.hide()
-            SwipeAlternatives.chainPick(d.word, w)
-            onPick(w)
+            val m = d.merges[w]
+            if (m != null) {
+                // spajanje sa susednom recju: menja i rec levo/desno (ne ide kroz FUTO izbor predloga)
+                try { WordFixPopup.onMergeHook?.invoke(m.first, m.second, w) } catch (_: Exception) { }
+            } else {
+                SwipeAlternatives.chainPick(d.word, w)
+                onPick(w)
+            }
         }
     }
     sep()

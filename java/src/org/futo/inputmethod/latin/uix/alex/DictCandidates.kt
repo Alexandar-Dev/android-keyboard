@@ -133,6 +133,15 @@ object DictCandidates {
         return f - 35 * k + (if (inLang) LANG_BONUS else 0)
     }
 
+    /** spojena rec ("ne" + "moj" -> "nemoj") ako postoji i nije retka, inace null */
+    @JvmStatic
+    fun merged(a: String, b: String): String? = try {
+        val m = a + b.lowercase()
+        val ml = m.lowercase()
+        val ok = isWord?.invoke(ml) == true && (frequency?.invoke(ml) ?: 0) >= RARE
+        if (ok && a.isNotEmpty() && b.isNotEmpty() && a.all { it.isLetter() } && b.all { it.isLetter() }) m else null
+    } catch (_: Exception) { null }
+
     /**
      * tap na svajpovanu rec: swipe alternative i slicne reci iz recnika zajedno, po oceni
      * (swipe alternativa = 1 korak, posle druge 2), da jaka rec iz recnika (čeka, boje) ne ostane na kraju
@@ -140,7 +149,12 @@ object DictCandidates {
     @JvmStatic
     fun mixWithSwipe(word: String, swipe: List<String>, nearMax: Int = 4): List<String> = try {
         val near = nearWords(word).take(nearMax)
-        val nearScored = near.map { it to (lastScores[it] ?: 0) }
+        val nearScored = near.map { it to (lastScores[it] ?: 0) }.toMutableList()
+        // i slicne reci od prve 3 swipe alternative (Neko -> alt. Melo -> Malo), korak vise
+        for (alt in swipe.take(3)) {
+            if (alt.equals(word, ignoreCase = true)) continue
+            for (n in nearWords(alt).take(2)) nearScored.add(n to ((lastScores[n] ?: 0) - 35))
+        }
         val sw = swipe.mapIndexed { i, s ->
             val f = try { frequency?.invoke(s.lowercase()) ?: -1 } catch (_: Exception) { -1 }
             s to (if (f < 0) -100 - i else score(s.lowercase(), f, if (i < 2) 1 else 2))
@@ -204,7 +218,8 @@ object DictCandidates {
         val known = isWord
         val freq = frequency
         val w = word.lowercase()
-        if (known == null || w.length < 3 || w.length > 18) emptyList() else {
+        // samo za reci koje postoje (teno nije rec -> tena/tene/tenu nemaju smisla)
+        if (known == null || w.length < 3 || w.length > 18 || !(try { known(w) } catch (_: Exception) { false })) emptyList() else {
             val fw = try { freq?.invoke(w) ?: 0 } catch (_: Exception) { 0 }
             val minF = maxOf(RARE, fw - 60)
             val cands = LinkedHashSet<String>()
