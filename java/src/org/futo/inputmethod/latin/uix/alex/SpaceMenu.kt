@@ -58,13 +58,34 @@ object SpaceMenu {
     }
 
     /** Ucita podesavanja i prati promene (poziva se iz LatinIMELegacy.onCreate). */
+    private var prefs: SharedPreferences? = null
+    private var unlockReceiver: android.content.BroadcastReceiver? = null
+
     @JvmStatic
     fun init(context: Context) {
         val p = PreferenceUtils.getDefaultSharedPreferences(context)
         read(p)
         if(listener == null) {
             listener = SharedPreferences.OnSharedPreferenceChangeListener { sp, _ -> read(sp) }
+        }
+        if(prefs !== p) {
+            prefs?.unregisterOnSharedPreferenceChangeListener(listener)
             p.registerOnSharedPreferenceChangeListener(listener)
+            prefs = p
+        }
+        // pokrenuta pre prvog otkljucavanja (posle restarta telefona): tada se cita prazna zasticena
+        // memorija -> posle otkljucavanja procitati prava podesavanja (inace npr. Dole ostaje Gore)
+        val um = context.getSystemService(Context.USER_SERVICE) as android.os.UserManager
+        if(!um.isUserUnlocked && unlockReceiver == null) {
+            val app = context.applicationContext
+            unlockReceiver = object : android.content.BroadcastReceiver() {
+                override fun onReceive(c: Context, i: android.content.Intent) {
+                    try { app.unregisterReceiver(this) } catch (_: Exception) { }
+                    unlockReceiver = null
+                    init(app)
+                }
+            }
+            app.registerReceiver(unlockReceiver, android.content.IntentFilter(android.content.Intent.ACTION_USER_UNLOCKED))
         }
     }
 
